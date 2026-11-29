@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {guestLocked,GUEST_LOCKED} from './guest-session.js';
 import {adultCard} from './source-genres.js';
 
@@ -20,7 +20,8 @@ export function indexedVideoSources(item){
  return (Array.isArray(item?.indexedSources)?item.indexedSources:[]).filter(s=>INDEXED_VIDEO.has(s?.provider)&&typeof s.url==='string'&&s.url.startsWith('https://')&&s.url.length<=2048).slice(0,8).map(s=>({provider:s.provider,url:s.url}));
 }
 export default function useSourceDiscovery(item,service){
-  const [data,setData]=useState(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[revision,setRevision]=useState(0);
+  const [data,setData]=useState(null),[loading,setLoading]=useState(false),[error,setError]=useState('');
+  const retrySearch=useRef(null);
   // Index rows of catalogued video sites are their own series pages: the
   // server inspects them directly instead of re-finding the card by title.
   const sourceURL=item?.provider==='hentaichan-video'||INDEXED_VIDEO.has(item?.provider)?(item.sourceURL||item.sourceUrl):undefined;
@@ -37,37 +38,43 @@ export default function useSourceDiscovery(item,service){
     const adult=adultCard(item);if(adult!==null)title.adult=adult;
     // Keyed like the effect: the same work, not its (late-arriving) aliases.
     const key=String(service.server||'')+'|'+JSON.stringify([item.id,item.kind,item.ids||{},item.startDate||item.year||null,sourceURL||'',indexedSources.map(s=>s.url)]);
-    if(revision){const old=searches.get(key);old?.controller?.abort();searches.delete(key);}
     const search=share(key);
     const listener=value=>{setData(value.data);setError(value.error);setLoading(!value.done);};
     search.listeners.add(listener);
-    if(search.done&&!search.error&&Date.now()-search.at<FRESH){listener(search);return()=>{search.listeners.delete(listener);prune();};}
-    if(search.controller&&!search.done){listener(search);setLoading(true);return()=>leave();}
-    // This view starts the search; the others follow it.
-    const controller=new AbortController();Object.assign(search,{data:null,error:'',done:false,controller});setLoading(true);
-    const run=async()=>{
+    function start(refresh){
+      if(search.controller&&(!refresh||search.refreshing))return;
+      search.controller?.abort();
+      const controller=new AbortController();
+      const retain=refresh&&!!search.data?.voices?.length;
+      Object.assign(search,{error:'',done:false,controller,refreshing:refresh});publish(search);
+      run(controller,refresh,retain).catch(cause=>{if(!controller.signal.aborted)search.error=cause.message;})
+        .finally(()=>{if(controller.signal.aborted)return;search.done=true;search.at=Date.now();search.controller=null;publish(search);});
+    }
+    const run=async(controller,refresh,retain)=>{
       let value,continuing=false,previousProgress=-1,stalled=0;
       do{
-        value=await service.request('/sources/discover',{method:'POST',body:{title,refresh:revision>0||continuing,continuing},signal:AbortSignal.any([controller.signal,AbortSignal.timeout(90000)])});
+        value=await service.request('/sources/discover',{method:'POST',body:{title,refresh:refresh||continuing,continuing},signal:AbortSignal.any([controller.signal,AbortSignal.timeout(90000)])});
         if(controller.signal.aborted)return;
-        // Each response contains the complete accumulated snapshot for this search.
-        // Keeping earlier variants here resurrects expired Alloha links after refresh.
-        search.data=value;publish(search);continuing=!!value.pending;
+        // A retry can return an empty or incomplete snapshot while providers
+        // are still responding. Keep the menu populated until it settles.
+        continuing=!!value.pending;
+        if(!retain||!continuing){search.data=value;publish(search);}
         stalled=continuing&&value.progress===previousProgress?stalled+1:0;previousProgress=value.progress;
         if(stalled>=90)throw Error('Часть источников перестала отвечать. Найденные переводы сохранены; можно повторить проверку позже.');
         if(continuing)await new Promise(resolve=>{const timer=setTimeout(done,600);function done(){clearTimeout(timer);controller.signal.removeEventListener('abort',done);resolve();}controller.signal.addEventListener('abort',done,{once:true});});
       }while(continuing);
     };
-    run().catch(cause=>{if(!controller.signal.aborted)search.error=cause.message;})
-      .finally(()=>{if(controller.signal.aborted)return;search.done=true;search.at=Date.now();search.controller=null;publish(search);});
-    function leave(){
+    retrySearch.current=()=>start(true);
+    if(search.controller||search.done&&!search.error&&Date.now()-search.at<FRESH)listener(search);
+    else start(false);
+    return()=>{
+      retrySearch.current=null;
       search.listeners.delete(listener);
       // The last view leaving stops an unfinished search; while another view
       // still follows it, the search keeps running for that view.
       if(!search.listeners.size&&search.controller&&!search.done){search.controller.abort();searches.delete(key);}
       prune();
-    }
-    return leave;
-  },[item?.id,item?.year,item?.startDate,externalIds,sourceURL,JSON.stringify(indexedSources),service.server,service.session?.serverVersion||service.status==='connected',revision]);
-  return {data,loading,error,retry:()=>setRevision(r=>r+1)};
+    };
+  },[item?.id,item?.year,item?.startDate,externalIds,sourceURL,JSON.stringify(indexedSources),service.server,service.session?.serverVersion||service.status==='connected']);
+  return {data,loading,error,retry:()=>retrySearch.current?.()};
 }

@@ -14,8 +14,8 @@ export function orderedVoices(voices,saved={},{filter='all',prefer='ru',preferNa
   Number((b.language==='uk')===(prefer==='uk'))-Number((a.language==='uk')===(prefer==='uk'))||
   Number(a.kind!=='voice'&&!!a.kind)-Number(b.kind!=='voice'&&!!b.kind)||a.name.localeCompare(b.name,'ru'));
 }
-export function variantsFor(voice,episode,failed=new Set()){
- const rank=v=>{const known=v.episodes?.length,found=v.episodes?.some(e=>Number(e.number)===Number(episode));return (known&&!found?10:0)+(v.provider==='yummy-official'?-1:v.player==='Kodik'?0:v.player==='Alloha'?2:1);};
+export function variantsFor(voice,episode,failed=new Set(),{preferAlloha=false}={}){
+ const rank=v=>{const known=v.episodes?.length,found=v.episodes?.some(e=>Number(e.number)===Number(episode));return (known&&!found?10:0)+(preferAlloha&&isAllohaVariant(v)?-2:v.provider==='yummy-official'?-1:v.player==='Kodik'?0:v.player==='Alloha'?2:1);};
  return [...(voice?.variants||[])].filter(v=>!failed.has(v.id)).sort((a,b)=>rank(a)-rank(b));
 }
 

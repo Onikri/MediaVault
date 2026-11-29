@@ -29,7 +29,7 @@ const signedOutForChapters=service=>['disconnected','unconfigured'].includes(ser
 import {bestQualityRow,qualityHeights} from './watch-quality.js';
 import {voiceSwitchState} from './voice-switch.js';
 import {usePlaceRevision} from './use-place-sync.js';
-import {blacklistAlloha,isAllohaUrl} from './alloha-connector.js';
+import {prefersAlloha} from './alloha-connector.js';
 
 const noEntries=Object.freeze([]);
 export default function OnlineWatch({item:basisItem,profile:basisProfile=basisItem,discovery:basisDiscovery,service,userId,onSeasonBrowse}){
@@ -46,12 +46,11 @@ export default function OnlineWatch({item:basisItem,profile:basisProfile=basisIt
  const playbackMetadata=useMemo(()=>({...profile,ids:item.ids}),[profile,item.ids]);
  const languageFilter=useContentLanguage();
  const titleSeason=catalogueSeasonHint(item);
- const allohaOnly=blacklistAlloha(item,profile,discovery.data?.sources);
+ const preferAlloha=prefersAlloha(item,profile,discovery.data?.sources);
  const titleVoices=useMemo(()=>{
   const found=discovery.data?.voices||[];
-  const eligible=allohaOnly?found.map(voice=>({...voice,variants:voice.variants.filter(v=>isAllohaUrl(v.url))})).filter(voice=>voice.variants.length):found;
-  return orderedVoices(voicesForCatalogue(eligible,discovery.data?.sources,titleSeason),saved.current,{filter:languageFilter,prefer:preferredVoiceLanguage(languageFilter),preferName:voiceHintFor(item)});
- },[discovery.data,item,titleSeason,languageFilter,allohaOnly]);
+  return orderedVoices(voicesForCatalogue(found,discovery.data?.sources,titleSeason),saved.current,{filter:languageFilter,prefer:preferredVoiceLanguage(languageFilter),preferName:voiceHintFor(item)});
+ },[discovery.data,item,titleSeason,languageFilter]);
  // A scene found by frame search names this work's own episode, so the saved
  // season of earlier viewing must not override it.
  const sceneJump=useRef(readSceneJump(identity));
@@ -65,8 +64,7 @@ export default function OnlineWatch({item:basisItem,profile:basisProfile=basisIt
  const [entries,setEntries]=useState([]),[seasons,setSeasons]=useState([]),[variant,setVariant]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[attempt,setAttempt]=useState(0),[playing,setPlaying]=useState(false),[count,setCount]=useState(24);
  useRetainedMedia(playing,{label:item.title+' · '+season+' сезон · '+episode+' серия',kind:'video'},()=>setPlaying(false));
  const [hovering,setHovering]=useState(false),[sourceSettings,setSourceSettings]=useState(false),sourceButton=useRef(null);
- const [quality,setQuality]=useState(saved.current.quality||'best'),[preferBestVideo,setBestVideo]=useState(!!saved.current.bestVideo);
- const bestVideo=!allohaOnly&&preferBestVideo;
+ const [quality,setQuality]=useState(saved.current.quality||'best'),[bestVideo,setBestVideo]=useState(!!saved.current.bestVideo);
  const frozen=useRef(null);
  const [scanScope,setScanScope]=useState(''),[scanRun,setScanRun]=useState(0),[applyRevision,setApplyRevision]=useState(0),[preparedRows,setPreparedRows]=useState([]);
  const [previewStore,setPreviewStore]=useState({}),[audio,setAudio]=useState(null),[captions,setCaptions]=useState([]),[trackError,setTrackError]=useState(''),[trackBusy,setTrackBusy]=useState(false),[captionNotice,setCaptionNotice]=useState(''),burnedCaptions=useRef(null);
@@ -84,7 +82,7 @@ export default function OnlineWatch({item:basisItem,profile:basisProfile=basisIt
   }))),
   ...seasons.map(entry=>[Number(entry.number),entry])
  ]).values()].sort((a,b)=>a.number-b.number):seasons;
- const allohaRevision=(voice?.variants||[]).filter(isAllohaVariant).map(v=>v.id+':'+v.url).join('|');
+ const variantRevision=(voice?.variants||[]).map(v=>v.id+':'+v.url).join('|');
  function persist(change){saved.current=saveWatch(userId,identity,change);}
  // The episode chosen on another device of this profile, while nothing plays here.
  const placeRevision=usePlaceRevision(userId?'w:'+encodeURIComponent(identity):'');
@@ -121,7 +119,7 @@ export default function OnlineWatch({item:basisItem,profile:basisProfile=basisIt
  }
  const qualityScan=useWatchQualities({voices,voiceId:voice?.id,episode,season,server:service.server,inspect,service,attempt:attempt+scanRun,scope:scanScope,identity});
  async function resolve(group,number,signal,excluded=failed.current,selectedSeason=season,requireEpisode=playing){
-  let last;for(const candidate of variantsFor(group,number,excluded)){
+  let last;for(const candidate of variantsFor(group,number,excluded,{preferAlloha})){
    try{const value=await inspect(candidate,signal,selectedSeason);if(!value.entries.some(e=>Number(e.number)===Number(number))&&requireEpisode)continue;return value;}
    catch(e){signal.throwIfAborted();last=e;}
   }throw last||Error('Эта серия не ответила ни в одном источнике выбранной озвучки.');
@@ -129,10 +127,7 @@ export default function OnlineWatch({item:basisItem,profile:basisProfile=basisIt
  useEffect(()=>{if(!voice){setEntries(noEntries);setVariant(null);setBusy(false);setError('');return;}const abort=new AbortController(),resolving=voice.id;settledVoice.current='';setBusy(true);setVariant(null);setError('');
   resolve(voice,episode,abort.signal,failed.current,season,playing||!!sceneJump.current).then(value=>{if(abort.signal.aborted)return;setEntries(value.entries);setSeasons(value.seasons);setVariant(value.variant);if(value.season!==season){setSeason(value.season);setBrowseSeason(value.season);}const selected=value.entries.find(e=>Number(e.number)===Number(episode))||value.entries[0];setEpisode(Number(selected.number));persist({voiceId:voice.id,episode:Number(selected.number),season:value.season});settledVoice.current=resolving;}).catch(e=>{if(!abort.signal.aborted){const loaded=frozen.current?.value;if(playing&&loadedVoiceId===resolving&&loaded?.voiceId===resolving&&!failed.current.has(loaded.variant.id)){setVariant(loaded.variant);setEntries(loaded.entries);setError('');}else{setVariant(null);setError(e.message);}settledVoice.current=resolving;}}).finally(()=>!abort.signal.aborted&&setBusy(false));
   return()=>abort.abort();
- },[voice?.id,allohaRevision,season,attempt,service.server]);
- useEffect(()=>{
-  if(variant&&failed.current.has(variant.id)&&variantsFor(voice,episode,failed.current).length)setAttempt(n=>n+1);
- },[allohaRevision]);
+ },[voice?.id,variantRevision,preferAlloha,season,attempt,service.server]);
  useEffect(()=>{if(!playing||!voice)return;const key=identity+':'+voice.id+':'+season+':'+episode;if(tracked.current===key)return;tracked.current=key;
   persist({voiceId:voice.id,episode,season,usage:{...saved.current.usage,[voice.id]:(saved.current.usage?.[voice.id]||0)+1}});
  },[playing,voice?.id,episode,season,identity]);
@@ -180,7 +175,7 @@ export default function OnlineWatch({item:basisItem,profile:basisProfile=basisIt
  },[base?.variant?.id,base?.entries,playing,busy,error,voices,voice?.id]);
  if(!playing)frozen.current=null;
  const candidate=preferred||base;
- if(playing&&candidate&&(frozen.current?.key!==selectionKey||!frozen.current?.value))frozen.current={key:selectionKey,value:candidate};
+ if(playing&&candidate&&(frozen.current?.key!==selectionKey||failed.current.has(frozen.current.value.variant.id)))frozen.current={key:selectionKey,value:candidate};
  const selectedVideo=playing?frozen.current?.value:preferred;
  const viewVariant=selectedVideo?.variant||(!playing?base?.variant:null),viewEntries=selectedVideo?.entries||base?.entries||entries,videoVoiceId=selectedVideo?.voiceId||voice?.id;
  // Separate audio exists only in the "best video from every voice" mode: the
@@ -191,7 +186,7 @@ export default function OnlineWatch({item:basisItem,profile:basisProfile=basisIt
  const voiceSwitch=voiceSwitchState({playing,bestVideo,voiceId:voice?.id,loadedVoiceId,busy,error});
  // Independent audio/captions get their own lease; changing them never
  // replaces the video source or its HLS quality selection.
- useEffect(()=>{setAudio(null);setCaptions([]);setTrackError('');if(allohaOnly){setTrackBusy(false);return;}if(!playing||!effectiveAudioId&&!subtitleId)return;
+ useEffect(()=>{setAudio(null);setCaptions([]);setTrackError('');if(!playing||!effectiveAudioId&&!subtitleId){setTrackBusy(false);return;}
   const abort=new AbortController(),leases=[];let closed=false;setTrackBusy(true);
   const prepare=async(id,mode)=>{
    if(!id)return;const group=voices.find(v=>v.id===id);if(!group)throw Error('Сохранённая дорожка пока недоступна.');
@@ -209,7 +204,7 @@ export default function OnlineWatch({item:basisItem,profile:basisProfile=basisIt
   Promise.allSettled([prepare(effectiveAudioId,'audio'),prepare(subtitleId,'captions')]).then(results=>{if(!closed){const rejected=results.find(v=>v.status==='rejected');if(rejected)setTrackError(rejected.reason.message);setTrackBusy(false);}});
   const timer=setInterval(()=>leases.forEach(data=>{if(!data.direct)service.request('/online/'+data.id+'/heartbeat',{method:'POST'}).catch(()=>{});}),35000);
   return()=>{closed=true;abort.abort();clearInterval(timer);leases.forEach(data=>releaseOnline(service,data));};
- },[effectiveAudioId,subtitleId,episode,season,playing,allohaOnly,service.server]);
+ },[effectiveAudioId,subtitleId,episode,season,playing,service.server]);
  const current=viewEntries.find(e=>Number(e.number)===Number(episode))||viewEntries[0];
  // Browsing another season is metadata work; it never mutates the active session.
  useEffect(()=>{
