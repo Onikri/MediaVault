@@ -6,7 +6,7 @@ export function gestureIntent(dx,dy,zone){
   if(Math.abs(dy)<=Math.abs(dx)*1.15)return null;
   return zone<.33?'brightness':zone>.67?'volume':dy<0?'episodes':'settings';
 }
-export default function usePlayerGestures({videoRef,volume,setVolume,openPanel,toggle,reveal}){
+export default function usePlayerGestures({videoRef,volume,maxVolume,setVolume,openPanel,toggle,reveal}){
   const [brightness,setBrightness]=useState(1),[feedback,setFeedback]=useState(null);
   const active=useRef(null),dismiss=useRef(null),suppressClick=useRef(0);
   const clearLater=()=>{clearTimeout(dismiss.current);dismiss.current=setTimeout(()=>setFeedback(null),850);};
@@ -36,7 +36,7 @@ export default function usePlayerGestures({videoRef,volume,setVolume,openPanel,t
     }else if(g.mode==='brightness'){
       const value=clamp(g.brightness-dy/g.height*1.5,.2,1.5);setBrightness(value);setFeedback({type:g.mode,value});
     }else if(g.mode==='volume'){
-      const value=clamp(g.volume-dy/g.height*1.5,0,1);setVolume(value);setFeedback({type:g.mode,value});
+      const value=clamp(g.volume-dy/g.height*1.5,0,maxVolume);setVolume(value);setFeedback({type:g.mode,value});
     }else{
       g.distance=Math.abs(dy);setFeedback({type:g.mode,value:clamp(Math.abs(dy)/100,0,1)});
     }

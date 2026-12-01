@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import useVideoStream from './use-video-stream.js';
-export default function useExternalAudio(main,source,type,volume,muted,offset=0,onError){
+export default function useExternalAudio(main,source,type,muted,offset=0,onError){
  const ref=useRef(null),[ready,setReady]=useState(false),report=useRef(onError);report.current=onError;
  useVideoStream(ref,source,type,error=>report.current?.(error),{audioOnly:true});
  useEffect(()=>{const video=main.current,audio=ref.current;setReady(false);if(!source||!video||!audio)return;
@@ -12,6 +12,6 @@ export default function useExternalAudio(main,source,type,volume,muted,offset=0,
   video.addEventListener('play',play);video.addEventListener('pause',pause);video.addEventListener('seeking',seek);video.addEventListener('ratechange',rate);video.addEventListener('timeupdate',sync);audio.addEventListener('loadedmetadata',loaded);audio.addEventListener('canplay',play);
   return()=>{closed=true;audio.pause();video.removeEventListener('play',play);video.removeEventListener('pause',pause);video.removeEventListener('seeking',seek);video.removeEventListener('ratechange',rate);video.removeEventListener('timeupdate',sync);audio.removeEventListener('loadedmetadata',loaded);audio.removeEventListener('canplay',play);};
  },[source,offset]);
- useEffect(()=>{if(ref.current){ref.current.volume=Math.max(0,Math.min(1,volume));ref.current.muted=muted;}},[source,volume,muted]);
+ useEffect(()=>{if(ref.current)ref.current.muted=muted;},[source,muted]);
  return {ref,ready};
 }

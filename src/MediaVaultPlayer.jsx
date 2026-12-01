@@ -1,6 +1,7 @@
 import {useHostRoom} from './watch-room.js';
 import {ostTrack} from './use-episode-ost.js';
 const clockOf=v=>{v=Math.max(0,Math.floor(v||0));return Math.floor(v/60)+':'+String(v%60).padStart(2,'0');};
+const volumeLabel=value=>Math.round(value*100)+'%';
 import RoomConversation from './RoomConversation.jsx';
 import {RoomPanel,roomSummary,roomMembers} from './WatchRoomControls.jsx';
 import RoomOverlay from './RoomOverlay.jsx';
@@ -151,6 +152,7 @@ function DubMenu({label,options,value,onPick,current:currentSource}){
 export default function MediaVaultPlayer({item,source,catalog,libraryId,userId,mediaRef,onSelectItem,onError,busy,renderEpisodeArtwork,onPlaybackChange,onPlaybackRecovered,minimumDuration=0,onRejectedSource,onlineControls,onPreview,onClose,autoPlay=false,characterService,extensions=[],apiRef,roomControl,onDownload}){
   const controller=usePlayerController({item,source,catalog,libraryId,userId,mediaRef,onSelectItem,onError,busy,renderEpisodeArtwork,onPlaybackChange,onlineControls,onPreview,onClose,autoPlay,characterService,roomControl});
   const {episodeOst,songTheme,timeline,canvasRef,stageRef,railRef,videoRef,health,streaming,prefs,hoverSeek,setHoverSeek,seekTimer,time,duration,buffered,setBuffered,playing,setPlaying,muted,setMuted,audioError,setAudioError,external,previewCaptured,isFullscreen,isPip,panel,musicOpen,setMusicOpen,theater,settingsTab,setSettingsTab,localTrack,settingsButton,musicButton,cinema,musicIdentity,episodeMusic,dismissedCue,setDismissedCue,settingsOpen,scene,subtitle,setSubtitle,availableTracks,audioTracks,activeAudio,subtitleText,gpuActive,gpuWarning,neuralStats,setGpuAttempt,gpuAttempt,deviceProfile,engine,colors,color,colorFilter,engineName,retryGpu,opening,openingDraft,setOpeningDraft,introOffset,setIntroOffset,effectiveOpening,ending,activeTheme,currentSong,subtitleInput,library,seasons,episodes,season,shelfSeason,setBrowsedSeasonId,episode,characterContext,index,revealControls,openPanel,changePrefs,seek,onTime,loaded,choose,ended,toggle,fullscreen,switchAudio,attachSubtitle,setIntro,markEnd,gestures,actions,previewTime,effectiveVolume,pip,seekable,skipRange,canSkip,hiddenControls,progress,localSubtitle}=controller;
+  const {volume,maxVolume,setVolume}=controller;
   const api=usePlayerSession(controller);
   const room=useHostRoom(api,characterService,item,source,characterContext,!roomControl,onlineControls);
   useImperativeHandle(apiRef,()=>api,[api]);
@@ -346,6 +348,7 @@ export default function MediaVaultPlayer({item,source,catalog,libraryId,userId,m
       trackItem,voiceItem,
       {id:'quality',label:'Качество',value:qualityLabel,content:close=><><Choices label="Качество" value={quality.value} options={quality.options} onPick={v=>{quality.pick(v);close();}}/>{quality.options.length<2&&<Note>У этой серии одно качество.</Note>}<Note role="status">Загружено вперёд {Math.max(0,Math.round(buffered-time))} с. В автоматическом режиме качество снижается, когда не хватает скорости.</Note></>},
       audioList.length>1&&{id:'audio',label:'Аудиодорожка',value:audioList.find(a=>a.index===activeAudio)?.name,content:picker('Аудиодорожка',activeAudio,audioList.map(a=>({value:a.index,label:a.name})),v=>switchAudio(Number(v)))},
+      {id:'volume',label:'Громкость',value:volumeLabel(effectiveVolume),content:<Slider label="Громкость" min={0} max={maxVolume} step={.05} value={effectiveVolume} format={volumeLabel} onChange={setVolume}/>},
       {id:'speed',label:'Скорость',value:prefs.speed===1?'Обычная':prefs.speed+'×',content:picker('Скорость',prefs.speed,[0.5,0.75,1,1.25,1.5,1.75,2].map(v=>({value:v,label:v===1?'Обычная':v+'×'})),v=>changePrefs({speed:Number(v)}))},
       {id:'captions',label:'Субтитры',value:subtitleLabel,content:<>
         <Choices label="Субтитры" value={subtitle} options={subtitleOptions} onPick={setSubtitle}/>
@@ -470,7 +473,7 @@ export default function MediaVaultPlayer({item,source,catalog,libraryId,userId,m
       :health.visible&&<div className="mvx-status" role="status">{health.phase==='blocked'?<button type="button" className="mvx-pill-light" onClick={health.retry}><Play size={15} fill="currentColor"/>Нажми, чтобы воспроизвести</button>:health.phase==='failed'?<><span>Поток задерживается</span><button type="button" className="mvx-pill-light" onClick={onlineControls?.retryStream||health.retry}>Повторить</button></>:<><span className="mvx-spinner"/>{health.phase==='loading'?'Запускаем видео':'Подгружаем видео'}</>}<button type="button" className="mvx-status-dismiss" aria-label="Скрыть статус воспроизведения" onClick={health.dismiss}><X size={14}/></button></div>}
 
       <AnimatePresence>{gestures.feedback&&gestures.feedback.type!=='seek'&&<motion.output className="mvx-hud" style={{x:'-50%',y:'-50%'}} initial={{opacity:0,scale:.92}} animate={{opacity:1,scale:1}} exit={{opacity:0,scale:.96}} aria-live="off">
-        {gestures.feedback.type==='brightness'?<><Sun size={22}/><strong>{Math.round(gestures.feedback.value*100)}%</strong><i style={{'--level':gestures.feedback.value/1.5}}/></>:gestures.feedback.type==='volume'?<><VolumeGlyph value={effectiveVolume}/><strong>{Math.round(effectiveVolume*100)}%</strong><i style={{'--level':effectiveVolume}}/></>:<>{gestures.feedback.type==='episodes'?<ChevronsUp size={22}/>:<ChevronsDown size={22}/>}<strong>{gestures.feedback.type==='episodes'?'Серии':'Настройки'}</strong></>}
+        {gestures.feedback.type==='brightness'?<><Sun size={22}/><strong>{Math.round(gestures.feedback.value*100)}%</strong><i style={{'--level':gestures.feedback.value/1.5}}/></>:gestures.feedback.type==='volume'?<><VolumeGlyph value={effectiveVolume}/><strong>{volumeLabel(effectiveVolume)}</strong><i style={{'--level':effectiveVolume/maxVolume}}/></>:<>{gestures.feedback.type==='episodes'?<ChevronsUp size={22}/>:<ChevronsDown size={22}/>}<strong>{gestures.feedback.type==='episodes'?'Серии':'Настройки'}</strong></>}
       </motion.output>}</AnimatePresence>
       {actions.notice&&<output className="mvx-notice" role="status">{actions.notice}</output>}
       {actions.recording&&<button type="button" className="mvx-recording" onClick={actions.clip}><Square size={11} fill="currentColor"/><span>Остановить запись</span><small>{actions.clipSeconds} из 30 сек.</small></button>}
@@ -529,8 +532,8 @@ export default function MediaVaultPlayer({item,source,catalog,libraryId,userId,m
             <button type="button" className="mvx-play" aria-label={playing?'Пауза':'Воспроизвести'} onClick={toggle} disabled={!source}>{playing?<Pause size={22} fill="currentColor" strokeWidth={0}/>:<Play size={22} fill="currentColor" strokeWidth={0}/>}</button>
             {controller.nextEpisode&&episodes[index+1]&&<button type="button" aria-label="Следующая серия" title={'Следующая серия: '+(episodes[index+1]?.label||'')} onClick={controller.nextEpisode}><SkipForward size={19}/></button>}
             <div className="mvx-volume">
-              <button type="button" aria-label={effectiveVolume===0?'Включить звук':'Отключить звук'} title="Звук, M" onClick={()=>{if(effectiveVolume===0){setMuted(false);if(!prefs.volume)changePrefs({volume:1});}else setMuted(true);}}><VolumeGlyph value={prefs.volume} muted={muted}/></button>
-              <input type="range" min="0" max="1" step=".05" value={effectiveVolume} aria-label="Громкость" style={{'--fill':effectiveVolume*100+'%'}} onChange={event=>{setMuted(false);changePrefs({volume:Number(event.target.value)});}}/>
+              <button type="button" aria-label={effectiveVolume===0?'Включить звук':'Отключить звук'} title={'Звук, M · '+volumeLabel(effectiveVolume)} onClick={()=>{if(effectiveVolume===0){if(volume)setMuted(false);else setVolume(1);}else setMuted(true);}}><VolumeGlyph value={volume} muted={muted}/></button>
+              <input type="range" min="0" max={maxVolume} step=".05" value={effectiveVolume} aria-label="Громкость" aria-valuetext={volumeLabel(effectiveVolume)} title={volumeLabel(effectiveVolume)} style={{'--fill':volumeLabel(effectiveVolume/maxVolume)}} onChange={event=>setVolume(Number(event.target.value))}/>
             </div>
             <span className="mvx-time"><span>{clock(time)}</span><span>{clock(duration)}</span></span>
             {chapterNow>=0&&<button type="button" className="mvx-chapter" aria-label={'Сцена: '+visibleChapters[chapterNow].title+'. Все главы'} title="Все главы" onClick={()=>openSettings('chapters')}>

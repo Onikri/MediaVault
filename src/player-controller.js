@@ -18,6 +18,7 @@ import useEpisodeOst,{ostTrack} from './use-episode-ost.js';
 import {musicIdentityFor} from './music-library.js';
 import {upscalerById,autoUpscaler,migrateUpscaler} from './upscaler-catalog.js';
 import useExternalAudio from './use-external-audio.js';
+import usePlayerVolume,{playerVolume} from './player-volume.js';
 import {captureEpisodePreview} from './episode-preview-cache.js';
 import {buildPlaybackLibrary} from './player-model.js';
 const PLAYER_KEYS=[
@@ -43,7 +44,9 @@ export default function usePlayerController({item,source,catalog,libraryId,userI
   const setBuffered=value=>setBufferedState(old=>Math.abs(old-value)>=1?value:old);
   const [playing,setPlaying]=useState(false),[muted,setMuted]=useState(false);
   const [audioError,setAudioError]=useState('');
-  const external=useExternalAudio(videoRef,audioError?'':onlineControls?.audio?.url,onlineControls?.audio?.type,Number(prefs.volume),muted,Number(prefs.audioOffset)||0,e=>setAudioError(e.message));
+  const audioSource=onlineControls?.audio?.url;
+  const external=useExternalAudio(videoRef,audioError?'':audioSource,onlineControls?.audio?.type,muted,Number(prefs.audioOffset)||0,e=>setAudioError(e.message));
+  const {volume,max:maxVolume}=usePlayerVolume({videoRef,source,audioRef:external.ref,audioSource,value:prefs.volume});
   useEffect(()=>setAudioError(''),[onlineControls?.audio?.url]);
   const snapshot=useRef({time:0,duration:0}),previewCaptured=useRef('');
   useEffect(()=>{const save=()=>{const v=snapshot.current;if(v.time>0)writeProgress(userId,libraryId,item,v.time,v.duration);};const hidden=()=>{if(document.visibilityState==='hidden')save();};addEventListener('pagehide',save);document.addEventListener('visibilitychange',hidden);return()=>{save();removeEventListener('pagehide',save);document.removeEventListener('visibilitychange',hidden);};},[item.id,source,userId,libraryId]);
@@ -125,6 +128,7 @@ export default function usePlayerController({item,source,catalog,libraryId,userI
   const changePrefs=(change)=>{
     setPrefs(prev=>{
       const updated={...prev,...change};
+      if('volume' in change)updated.volume=playerVolume(change.volume,maxVolume);
       try{localStorage.setItem(PREF_KEY,JSON.stringify(updated));}catch{}
       return updated;
     });
@@ -132,8 +136,7 @@ export default function usePlayerController({item,source,catalog,libraryId,userI
   useEffect(()=>{
     const media=videoRef.current;if(!media)return;
     media.playbackRate=Number(prefs.speed)||1;
-    media.volume=Math.max(0,Math.min(1,Number(prefs.volume)));
-  },[prefs.speed,prefs.volume,source]);
+  },[prefs.speed,source]);
   useEffect(()=>{resumeApplied.current=false;},[source]);
   useEffect(()=>{setOpening(getOpening(item,libraryId));setOpeningDraft(null);resumeApplied.current=false;lastStored.current=-1;},[item.id,libraryId]);
   useEffect(()=>()=>{if(localTrack)URL.revokeObjectURL(localTrack);},[localTrack]);
@@ -241,7 +244,7 @@ export default function usePlayerController({item,source,catalog,libraryId,userI
     const video=videoRef.current;if(!video)return;
     setDuration(Number.isFinite(video.duration)?video.duration:0);
     snapshot.current={time:video.currentTime,duration:video.duration};
-    video.playbackRate=Number(prefs.speed)||1;video.volume=Math.max(0,Math.min(1,Number(prefs.volume)));
+    video.playbackRate=Number(prefs.speed)||1;
     if(!source||!Number.isFinite(video.duration)||video.duration<=0)return;
     if(!resumeApplied.current){
       resumeApplied.current=true;
@@ -329,17 +332,18 @@ export default function usePlayerController({item,source,catalog,libraryId,userI
         case 'KeyM':setMuted(prev=>!prev);break;
         case 'KeyC':event.preventDefault();toggleCaptions();break;
         case 'KeyN':if(next){event.preventDefault();nextEpisode();}break;
-        case 'ArrowUp':case 'ArrowDown':{event.preventDefault();const value=Math.max(0,Math.min(1,Math.round(((muted?0:Number(prefs.volume))+(event.code==='ArrowUp'?.05:-.05))*100)/100));setMuted(false);changePrefs({volume:value});break;}
+        case 'ArrowUp':case 'ArrowDown':{event.preventDefault();setVolume(Math.round((effectiveVolume+(event.code==='ArrowUp'?.05:-.05))*100)/100);break;}
         case 'Digit0':case 'Digit1':case 'Digit2':case 'Digit3':case 'Digit4':case 'Digit5':case 'Digit6':case 'Digit7':case 'Digit8':case 'Digit9':if(Number.isFinite(videoRef.current?.duration)){event.preventDefault();seek(videoRef.current.duration*Number(event.code.slice(5))/10);}break;
         case 'KeyF':fullscreen();break;
         default:break;
       }
     };
   useEffect(()=>{const handler=e=>keyboardHandler.current?.(e);window.addEventListener('keydown',handler,true);return()=>window.removeEventListener('keydown',handler,true);},[]);
-  const gestures=usePlayerGestures({videoRef,volume:muted?0:prefs.volume,setVolume:value=>{setMuted(false);changePrefs({volume:value});},openPanel,toggle,reveal:revealControls});
+  const effectiveVolume=muted?0:volume;
+  function setVolume(value){setMuted(false);changePrefs({volume:value});}
+  const gestures=usePlayerGestures({videoRef,volume:effectiveVolume,maxVolume,setVolume,openPanel,toggle,reveal:revealControls});
   const actions=usePlayerActions({videoRef,canvasRef,item,gpuActive});
   const previewTime=gestures.feedback?.type==='seek'?gestures.feedback.value:time;
-  const effectiveVolume=muted?0:Number(prefs.volume);
   const pip=async()=>{try{const v=videoRef.current;if(document.pictureInPictureElement)await document.exitPictureInPicture();else if(v?.requestPictureInPicture)await v.requestPictureInPicture();else if(v?.webkitSetPresentationMode)v.webkitSetPresentationMode(v.webkitPresentationMode==='picture-in-picture'?'inline':'picture-in-picture');}catch{}};
   const seekable=duration>0&&Number.isFinite(duration);
   const skipRange=[effectiveOpening,ending].find(v=>v&&time>=v.start&&time<v.end);
@@ -347,6 +351,6 @@ export default function usePlayerController({item,source,catalog,libraryId,userI
   const hiddenControls=playing&&panel==='watch'&&!musicOpen&&!controlsVisible;
   const progress=seekable?Math.min(100,previewTime/duration*100):0;
   return {
-    episodeOst,songTheme,timeline,canvasRef,stageRef,railRef,videoRef,health,streaming,reducedMotion,prefs,hoverSeek,setHoverSeek,seekTimer,time,duration,buffered,setBuffered,playing,setPlaying,muted,setMuted,audioError,setAudioError,external,previewCaptured,isFullscreen,isPip,panel,musicOpen,setMusicOpen,theater,settingsTab,setSettingsTab,localTrack,settingsButton,musicButton,cinema,musicIdentity,episodeMusic,dismissedCue,setDismissedCue,settingsOpen,scene,subtitle,setSubtitle,availableTracks,audioTracks,activeAudio,subtitleText,gpuActive,gpuWarning,neuralStats,gpuAttempt,setGpuAttempt,mobileDevice,deviceProfile,engine,colors,color,colorFilter,engineName,retryGpu,opening,openingDraft,setOpeningDraft,introOffset,setIntroOffset,effectiveOpening,ending,activeTheme,currentSong,subtitleInput,library,seasons,episodes,season,shelfSeason,setBrowsedSeasonId,episode,characterContext,index,revealControls,scrollEpisodes,openPanel,changePrefs,seek,onTime,loaded,choose,ended,toggle,fullscreen,switchAudio,attachSubtitle,setIntro,markEnd,gestures,actions,previewTime,effectiveVolume,pip,seekable,skipRange,canSkip,hiddenControls,progress,item,source,nextEpisode:next?nextEpisode:null,toggleCaptions,previous,setTheater,localSubtitle
+    episodeOst,songTheme,timeline,canvasRef,stageRef,railRef,videoRef,health,streaming,reducedMotion,prefs,hoverSeek,setHoverSeek,seekTimer,time,duration,buffered,setBuffered,playing,setPlaying,muted,setMuted,audioError,setAudioError,external,previewCaptured,isFullscreen,isPip,panel,musicOpen,setMusicOpen,theater,settingsTab,setSettingsTab,localTrack,settingsButton,musicButton,cinema,musicIdentity,episodeMusic,dismissedCue,setDismissedCue,settingsOpen,scene,subtitle,setSubtitle,availableTracks,audioTracks,activeAudio,subtitleText,gpuActive,gpuWarning,neuralStats,gpuAttempt,setGpuAttempt,mobileDevice,deviceProfile,engine,colors,color,colorFilter,engineName,retryGpu,opening,openingDraft,setOpeningDraft,introOffset,setIntroOffset,effectiveOpening,ending,activeTheme,currentSong,subtitleInput,library,seasons,episodes,season,shelfSeason,setBrowsedSeasonId,episode,characterContext,index,revealControls,scrollEpisodes,openPanel,changePrefs,seek,onTime,loaded,choose,ended,toggle,fullscreen,switchAudio,attachSubtitle,setIntro,markEnd,gestures,actions,previewTime,volume,maxVolume,setVolume,effectiveVolume,pip,seekable,skipRange,canSkip,hiddenControls,progress,item,source,nextEpisode:next?nextEpisode:null,toggleCaptions,previous,setTheater,localSubtitle
   };
 }

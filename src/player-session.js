@@ -45,7 +45,7 @@ export function usePlayerSession(controller){
    get root(){return latest.current.stageRef.current;},
    getSnapshot(){const c=latest.current,v=c.videoRef.current;return {
     item:c.item,source:c.source,time:v?.currentTime||0,duration:Number.isFinite(v?.duration)?v.duration:0,
-    playing:!!v&&!v.paused,volume:v?.volume??1,muted:v?.muted??false,
+    playing:!!v&&!v.paused,volume:c.volume,muted:c.muted,
     panel:c.panel,theater:c.theater,fullscreen:c.isFullscreen,pip:c.isPip,
     preferences:{...c.prefs},quality:c.streaming.level,renditionGroup:c.streaming.renditionGroup()
    };},
