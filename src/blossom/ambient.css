@@ -21,5 +21,5 @@ html[data-blossom] .ambient-depth{--ambient-a:translate3d(8vmax,6vmax,0) scale(1
 html[data-blossom][data-wallpaper=visible] .ambient-depth>i{opacity:.3}
 @media(prefers-reduced-motion:reduce){html[data-blossom] .ambient-depth{position:absolute;inset:-18vh 0;display:block}
 html[data-blossom] .ambient-depth>i{animation:none}}
-/* The full-bleed title page already paints an opaque backdrop. */
-html[data-title-exact] .ambient-backdrop{visibility:hidden}
+/* The opaque title content covers the backdrop after the showcase has scrolled out. */
+html[data-title-exact]:has(.kt-hero[data-covered]) .ambient-backdrop{visibility:hidden}
