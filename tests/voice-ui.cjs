@@ -55,7 +55,7 @@ createRoot(document.getElementById('root')).render(React.createElement('main',{s
     const job=await page.evaluate(()=>window.submitted);assert.equal(job.version,3);assert.equal(job.quality,width===1280?'2160':'best');assert.equal(job.metadata.ids.mal,'57334');assert.equal(job.translation.player,'Kodik');assert.equal(job.dub,'Studio 39');assert.equal(job.translation.variantId,'variant-39-13');assert.deepEqual(job.entries.map(e=>e.number),[1,3]);
     assert.equal(discoveryCalls,2);assert.ok(inspectionCalls>=4);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow at '+width);
-    if(width===1280){const layout=await page.locator('.online-title-page .title-page-columns').boundingBox();assert.ok(layout.width>1000,'The dossier uses the desktop content width');}
+    if(width===1280){const layout=await page.locator('.online-title-page .kt-page .content-corridor').boundingBox();assert.ok(layout.width>1000,'The dossier uses the desktop content width');}
     await page.screenshot({path:path.join(ROOT,'test-output','voice-import-'+width+'.png'),fullPage:true});
     assert.deepEqual(errors,[]);assert.ok(!external.some(url=>url.includes('.mp4')||url.includes('kodikplayer.com')),'The UI never downloads source video');
     await context.close();console.log('PASS exact-title grouped voice import at '+width+'px');

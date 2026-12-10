@@ -36,7 +36,7 @@ export default function NavShell({links, active, onNavigate, onBrand, onSearch, 
     {/* Soft haze over the showcase; it melts away as the bar condenses. */}
     <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/75 via-black/30 to-transparent pointer-events-none" style={{opacity: `max(0, calc(1 - ${t} * 1.15))`}}/>
     <div className="mx-auto px-4 sm:px-8" style={{maxWidth: `calc(1520px + (100% - 1520px) * (1 - ${t}))`, transform: `translate3d(0, calc(4px + 10px * ${t}), 0)`}}>
-      <div className="kt-nav-inner pointer-events-auto relative mx-auto flex items-center justify-between gap-4"
+      <div className="kt-nav-inner pointer-events-auto relative mx-auto flex items-center justify-between gap-4 min-[1280px]:grid min-[1280px]:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)]"
         style={{height: `calc(64px - 10px * ${t})`, paddingLeft: `calc(4px + 16px * ${t})`, paddingRight: `calc(4px + 12px * ${t})`, maxWidth: `calc(100% - 24px * ${t})`}}>
         {/* The glass capsule: its own layer, only opacity and scale change. */}
         <div aria-hidden="true" className={`kt-nav-capsule pointer-events-none absolute inset-0 rounded-full overflow-hidden border backdrop-blur-2xl backdrop-saturate-150 ${noir
@@ -59,11 +59,11 @@ export default function NavShell({links, active, onNavigate, onBrand, onSearch, 
           </nav>
         </div>
         {/* Centre: the ruby button that morphs into the search. */}
-        <div className="kt-nav-center header-center-search relative z-10 hidden min-[1025px]:block min-[1280px]:absolute min-[1280px]:left-1/2 min-[1280px]:top-1/2 min-[1280px]:-translate-x-1/2 min-[1280px]:-translate-y-1/2">
+        <div className="kt-nav-center header-center-search relative z-10 hidden min-[1025px]:block">
           <NavSearchSlot open={searchActive} onOpen={onSearch}>{search}</NavSearchSlot>
         </div>
         {/* Right: music island, video dock, notifications, profile. */}
-        <div className="kt-nav-actions header-actions relative z-10 flex items-center gap-2 shrink-0" onPointerDownCapture={() => onMenu(false)}>{children}</div>
+        <div className="kt-nav-actions header-actions relative z-10 flex items-center gap-2 shrink-0 min-[1280px]:justify-self-end" onPointerDownCapture={() => onMenu(false)}>{children}</div>
         {extra}
       </div>
       {/* Phones and tablets: the full list of sections under the bar. */}

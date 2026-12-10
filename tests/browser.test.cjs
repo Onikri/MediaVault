@@ -6,6 +6,7 @@ const {revealReader}=require('./reader-controls.cjs');
 // Title-page playback lives in the retained-media layer above the page, which currently covers the
 // title page's own close button (regression since 96f932e); close it from the background-player dock.
 async function closeViewer(page){if(await page.locator('.immersive-reader').count()){await revealReader(page);await page.locator('.immersive-reader').last().getByRole('button',{name:/^Закрыть (?:просмотр|читалку)$/}).click();}else if(await page.locator('.title-playback').count()){await page.getByRole('button',{name:'Плеер в фоне'}).click();await page.locator('.retained-dock-panel').getByRole('button',{name:'Закрыть просмотр',exact:true}).click();}else await page.getByRole('button',{name:'Закрыть просмотр',exact:true}).click();}
+async function showTitleShowcase(page){await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await page.waitForFunction(()=>scrollY===0);}
 // Status and error toasts are collected in the navbar notification centre.
 async function expectNotice(page,text){await page.getByRole('button',{name:/^Уведомления/}).click();const center=page.getByRole('dialog',{name:'Уведомления'});await center.getByText(text,{exact:true}).first().waitFor();await page.keyboard.press('Escape');await center.waitFor({state:'hidden'});}
 const fs = require('node:fs/promises');
@@ -303,6 +304,7 @@ async function main() {
   await owner.locator('video').evaluate(video=>video.currentTime=1);
   await owner.waitForFunction(()=>document.querySelector('video').currentTime>=1);
   await closeViewer(owner);
+  await showTitleShowcase(owner);
   if(await owner.locator('#backToTitles').isVisible())await owner.locator('#backToTitles').click();
   await owner.locator('#searchInput').fill('private-note');
   await owner.waitForFunction(()=>document.querySelectorAll('.media-card').length===1);
@@ -645,6 +647,7 @@ async function main() {
   await owner.waitForFunction(()=>document.querySelector('.mv-player .mvx-meta')?.textContent.includes('Сезон 2'));
   await owner.waitForFunction(()=>document.querySelector('#viewerContent video')?.readyState>=2);
   await closeViewer(owner);
+  await showTitleShowcase(owner);
   await owner.locator('#backToTitles').click();
   await owner.getByRole('button',{name:'Раздел Манга',exact:true}).click();
   assert.equal(await owner.locator('.title-card').count(),1);
@@ -659,6 +662,7 @@ async function main() {
   await owner.locator('.reader-prose').waitFor();
   assert.equal(await owner.locator('.reader-prose').innerText(),'Light novel volume text','A light novel keeps the working book reader');
   await closeViewer(owner);
+  await showTitleShowcase(owner);
   await owner.locator('#backToTitles').click();
   await fs.mkdir(path.join(PROJECT,'test-output'),{recursive:true});
   await owner.locator('.upload-options > summary').click();
@@ -696,6 +700,7 @@ async function main() {
     await cachedPage.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
     await cachedPage.screenshot({path:path.join(PROJECT,'test-output','title-page-'+width+'.png'),fullPage:false});
   }
+  await showTitleShowcase(cachedPage);
   await cachedPage.locator('#backToTitles').click();
   for(const [name,selector] of [['Маленькие плитки','.library-layout-compact'],['Список','.library-layout-list'],['Таблица','.library-table'],['Плитки','.library-layout-grid']]){await cachedPage.getByRole('button',{name,exact:true}).click();await cachedPage.locator(selector).waitFor();}
   await cachedPage.getByRole('button',{name:'Раздел Аниме',exact:true}).click();await cachedPage.locator('.title-card').click();await cachedPage.locator('.title-related button').click();await cachedPage.locator('.kt-hero').waitFor();
