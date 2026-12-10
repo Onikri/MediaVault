@@ -33,7 +33,6 @@ export default function KineticTitle({
 }) {
   // Кинетика lives in the profile menu (theme-mode store).
   const morphEnabled = useKinetics() && morphAllowed;
-  const [heroMouse, setHeroMouse] = useState({ x: 0, y: 0 });
   const [posterTilt, setPosterTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 30, active: false });
   const [heroLoaded, setHeroLoaded] = useState(false);
   const [expandedSynopsis, setExpandedSynopsis] = useState(false);
@@ -41,10 +40,11 @@ export default function KineticTitle({
   const [hoverRating, setHoverRating] = useState(0);
 
   const heroRef = useRef(null);
+  const heroPointer = useRef({frame:0,position:null});
   // Physics and navigation see only the chapter list; it changes only when sections come or go.
   const chapterKey = sections.map((s) => s.id + ':' + s.label).join('|');
   const chapters = useMemo(() => sections.map(({ node, ...chapter }) => chapter), [chapterKey]);
-  const { activeId, smoothIndex, velocity, heroRatio, headerT, pastHero, navIntro, playerOffsetY } = useKineticPagePhysics(heroRef, chapters, 'title-watch-anchor');
+  const { activeId, smoothIndex, velocity, heroRatio, headerT, pastHero, navIntro, playerOffsetY, heroCovered } = useKineticPagePhysics(heroRef, chapters, 'title-watch-anchor');
   const activeIdx = Math.max(0, sections.findIndex((s) => s.id === activeId));
   const activeSection = sections[activeIdx] || sections[0];
   const [lightLine, heavyLine] = useMemo(() => titleLines(name), [name]);
@@ -67,12 +67,22 @@ export default function KineticTitle({
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
-  const handleHeroMouseMove = useCallback((e) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    setHeroMouse({ x: ((e.clientX - rect.left) / rect.width - 0.5) * 2, y: ((e.clientY - rect.top) / rect.height - 0.5) * 2 });
+  const updateHeroPointer = useCallback(position => {
+    const pointer = heroPointer.current;
+    pointer.position = position;
+    if (pointer.frame) return;
+    pointer.frame = requestAnimationFrame(() => {
+      pointer.frame = 0;
+      const hero = heroRef.current;
+      if (!hero) return;
+      const point = pointer.position, rect = point && hero.getBoundingClientRect();
+      const x = rect?.width ? ((point.x - rect.left) / rect.width - .5) * 2 : 0;
+      const y = rect?.height ? ((point.y - rect.top) / rect.height - .5) * 2 : 0;
+      hero.style.setProperty('--hero-pointer-x', x.toFixed(3));
+      hero.style.setProperty('--hero-pointer-y', y.toFixed(3));
+    });
   }, []);
-  const handleHeroMouseLeave = useCallback(() => setHeroMouse({ x: 0, y: 0 }), []);
+  useEffect(() => () => cancelAnimationFrame(heroPointer.current.frame), []);
   const handlePosterMove = useCallback((e) => {
     const rect = e.currentTarget.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
@@ -89,6 +99,11 @@ export default function KineticTitle({
   const heroTitleBlur = heroRatio > 0.08 ? Math.min(10, (heroRatio - 0.08) * 16) : 0;
   const watchId = sections[0]?.id;
   const shownRating = hoverRating || rating?.value || 0;
+  const sectionViews = useMemo(() => sections.map((section, index) => (
+    <KineticSectionBlock key={section.id} id={section.id} sectionIndex={index} enabled={morphEnabled && !section.still} isNoir={isNoir}>
+      {section.id === watchId ? <div id="title-watch-anchor" className="kt-watch">{section.node}</div> : section.node}
+    </KineticSectionBlock>
+  )), [sections, watchId, morphEnabled, isNoir]);
 
   return (
     <div data-theme={isNoir ? 'noir' : undefined} className="mv-tw kt-page">
@@ -186,11 +201,12 @@ export default function KineticTitle({
         style={{ opacity: Number(Math.max(0, 1 - headerT * 1.15).toFixed(3)) }} />
 
       {/* ПОЛНОЭКРАННАЯ ВИТРИНА ТАЙТЛА */}
-      <div ref={heroRef} onMouseMove={handleHeroMouseMove} onMouseLeave={handleHeroMouseLeave}
+      <div ref={heroRef} inert={heroCovered} data-covered={heroCovered||undefined}
+        onMouseMove={event=>updateHeroPointer({x:event.clientX,y:event.clientY})} onMouseLeave={()=>updateHeroPointer(null)}
         className="kt-hero sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-end z-0">
         <div className="absolute inset-0 will-change-transform transition-[filter] duration-200"
           style={{
-            transform: `scale(${(1.01 + heroRatio * 0.09).toFixed(3)}) translate3d(${(heroMouse.x * -10).toFixed(1)}px, ${(heroMouse.y * -7).toFixed(1)}px, 0)`,
+            transform: `scale(${(1.01 + heroRatio * 0.09).toFixed(3)}) translate3d(calc(var(--hero-pointer-x, 0) * -10px), calc(var(--hero-pointer-y, 0) * -7px), 0)`,
             filter: heroRatio > 0.04 ? `blur(${(heroRatio * 12).toFixed(1)}px) brightness(${(1 - heroRatio * 0.52).toFixed(2)})` : 'none',
           }}>
           <div className={`absolute inset-0 hero-backdrop-drift transition-opacity duration-1000 ${heroLoaded ? 'opacity-100' : 'opacity-0'}`}
@@ -213,7 +229,7 @@ export default function KineticTitle({
 
         {nativeName && (
           <div className="hidden xl:block absolute right-8 top-24 z-[6] select-none pointer-events-none text-white/[0.05] font-light text-xl tracking-[0.55em] transition-all duration-1000"
-            style={{ writingMode: 'vertical-rl', opacity: heroLoaded ? heroContentFade * 0.9 : 0, transform: `translate3d(${(heroMouse.x * 14).toFixed(1)}px, ${(heroMouse.y * 10 - heroRatio * 40).toFixed(1)}px, 0)` }}>
+            style={{ writingMode: 'vertical-rl', opacity: heroLoaded ? heroContentFade * 0.9 : 0, transform: `translate3d(calc(var(--hero-pointer-x, 0) * 14px), calc(var(--hero-pointer-y, 0) * 10px - ${(heroRatio * 40).toFixed(1)}px), 0)` }}>
             {nativeName}
           </div>
         )}
@@ -224,7 +240,7 @@ export default function KineticTitle({
             <div className="hidden sm:flex flex-col gap-3.5 max-w-[240px] will-change-transform"
               style={{
                 opacity: heroLoaded ? heroContentFade : 0,
-                transform: heroLoaded ? `perspective(1000px) translate3d(${(heroMouse.x * 4).toFixed(1)}px, ${(heroRatio * 74).toFixed(1)}px, 0) scale(${(1 - heroRatio * 0.06).toFixed(3)}) rotateX(${(heroRatio * 8).toFixed(1)}deg)` : 'translate3d(0, 32px, 0) scale(0.96)',
+                transform: heroLoaded ? `perspective(1000px) translate3d(calc(var(--hero-pointer-x, 0) * 4px), ${(heroRatio * 74).toFixed(1)}px, 0) scale(${(1 - heroRatio * 0.06).toFixed(3)}) rotateX(${(heroRatio * 8).toFixed(1)}deg)` : 'translate3d(0, 32px, 0) scale(0.96)',
                 transition: heroRatio === 0 ? 'opacity 900ms cubic-bezier(0.16, 1, 0.3, 1) 120ms, transform 1000ms cubic-bezier(0.16, 1, 0.3, 1) 120ms' : 'none',
               }}>
               <div onMouseMove={handlePosterMove} onMouseLeave={handlePosterLeave}
@@ -459,11 +475,7 @@ export default function KineticTitle({
         </div>
 
         <div className="content-corridor relative z-10 pt-14 pb-36 space-y-28">
-          {sections.map((section, index) => (
-            <KineticSectionBlock key={section.id} id={section.id} sectionIndex={index} enabled={morphEnabled && !section.still} isNoir={isNoir}>
-              {section.id === watchId ? <div id="title-watch-anchor" className="kt-watch">{section.node}</div> : section.node}
-            </KineticSectionBlock>
-          ))}
+          {sectionViews}
         </div>
       </main>
 

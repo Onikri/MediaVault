@@ -52,15 +52,18 @@ jobs:
           python - <<'PY'
           import json
           from pathlib import Path
+          import sys
+          sys.path.insert(0, 'server')
+          from manga_source_coverage import SOURCES
           p=Path('public/data/manga-tags.json')
           d=json.loads(p.read_text(encoding='utf-8'))
           assert d['schemaVersion']==1
-          assert len(d['sources'])==18
-          assert len({v['domain'] for v in d['sources']})==18
+          domains=[v['domain'] for v in d['sources']]
+          assert sorted(domains)==sorted(row[0] for row in SOURCES)
           assert isinstance(d['tags'],list)
           for t in d['tags']:
               assert t['key'] and t['label']
-              assert t['sources'] and set(t['sources']).issubset({s['domain'] for s in d['sources']})
+              assert t['sources'] and set(t['sources']).issubset(domains)
           print('Validated',len(d['tags']),'tag keys across',len(d['sources']),'sources')
           PY
       - name: Commit static vocabulary if updated

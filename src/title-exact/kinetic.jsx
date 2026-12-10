@@ -24,11 +24,12 @@ function observe(node, run) {
   watcher ||= new IntersectionObserver(entries => entries.forEach(e => {
     const entry = nearby.get(e.target); if (!entry) return;
     entry.near = e.isIntersecting;
+    e.target.toggleAttribute('data-kinetic-near', entry.near);
     if (entry.near) entry.run(physics, true);
   }), {rootMargin: '60% 0px'});
   nearby.set(node, {near: true, run});
   watcher.observe(node);
-  return () => { watcher.unobserve(node); nearby.delete(node); };
+  return () => { watcher.unobserve(node); nearby.delete(node); node.removeAttribute('data-kinetic-near'); };
 }
 function useKinetic(ref, enabled, apply, reset) {
   const latest = useRef(apply);
@@ -86,7 +87,7 @@ export function KineticSectionBlock({id, sectionIndex, enabled, isNoir, children
   }, node => clearPut(node, ['transform', 'filter', 'opacity']));
 
   return (
-    <section ref={section} id={id} className="scroll-mt-24 will-change-transform relative">
+    <section ref={section} id={id} data-kinetic-transform={enabled||undefined} className="scroll-mt-24 relative">
       <div className="mb-6 flex items-center gap-3 overflow-hidden">
         <div
           ref={line}
@@ -120,5 +121,5 @@ export function KineticItem({weight = 1, drift = 0, sectionIndex = 0, enabled = 
     put(node, 'transform', `perspective(1000px) translate3d(${shiftX.toFixed(1)}px, ${shiftY.toFixed(1)}px, 0) scale(${scale.toFixed(4)}) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`);
   }, node => clearPut(node, ['transform']));
 
-  return <div ref={ref} className={`will-change-transform ${className}`} style={style}>{children}</div>;
+  return <div ref={ref} data-kinetic-transform={enabled||undefined} className={className} style={style}>{children}</div>;
 }

@@ -70,7 +70,10 @@ export function createImportClient(server,googleToken,fetcher=fetch,guestSession
     })();
     try{return await signing;}finally{signing=null;}
   }
-  return {request,authenticate,patchSession:change=>{if(session)session={...session,...change};return session;},reset:()=>{session=null;},getSession:()=>session};
+  return {request,authenticate,patchSession:change=>{
+    if(session&&Object.keys(change).some(key=>session[key]!==change[key]))session={...session,...change};
+    return session;
+  },reset:()=>{session=null;},getSession:()=>session};
 }
 
 export function useImportService(state,actions){
@@ -109,7 +112,15 @@ export function useImportService(state,actions){
           lastPoll=Date.now();try{localStorage.setItem(noticeKey,JSON.stringify({states:[...previousJobs.current],at:lastPoll}));}catch{}
         }
         const connection=response.driveConnection,nextAccess=connection?client.patchSession({driveConnected:connection.connected,driveNeedsConsent:connection.needsConsent}):access;
-        if(!closed){setSession(nextAccess);setJobs(response.jobs||[]);setStatus('connected');setError('');}
+        if(!closed){
+          const nextJobs=response.jobs||[];
+          setSession(nextAccess);
+          setJobs(old=>old.length===nextJobs.length&&old.every((job,index)=>{
+            const next=nextJobs[index];
+            return job.id===next.id&&job.updated===next.updated&&job.status===next.status;
+          })?old:nextJobs);
+          setStatus('connected');setError('');
+        }
       }catch(cause){if(!closed){setStatus('error');setError(cause.message);}}
       checking=false;if(!closed)timer=setTimeout(update,4500);
     }

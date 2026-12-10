@@ -42,17 +42,16 @@ const fs=require('node:fs/promises'),path=require('node:path'),assert=require('n
  const blacklistService={...service,request:async(path,options)=>{
   if(path!=='/online/prepare')return {};
   window.blacklistPreparations.push(options.body);
-  if(window.blockBlacklistAlloha)throw Error('Источник вернул неподдерживаемый поток.');
   return {id:'blacklist-stream',type:'hls',url:'/online/blacklist-stream/alloha-playback',allohaMode:'browser',qualities:[720]};
  }};
- function BlacklistDemo({onlyMirror}){
+ function BlacklistDemo({mode}){
   const item={id:'kinobox:741231',kind:'tv',title:'Чёрный список',ids:{kinopoisk:'741231'}};
-  const discovery={data:{voices:[{id:'lostfilm',name:'LostFilm',variants:onlyMirror?[blacklistMirror]:[blacklistMirror,blacklistAlloha]}]},loading:false};
+  const discovery={data:{voices:[{id:'lostfilm',name:'LostFilm',variants:mode==='alloha'?[blacklistAlloha]:mode==='mirror'?[blacklistMirror]:[blacklistAlloha,blacklistMirror]}]},loading:false};
   return <OnlineWatch item={item} discovery={discovery} service={blacklistService} userId="test"/>;}
  const root=createRoot(document.getElementById('root'));root.render(<Demo/>);window.showBrowserDemo=()=>root.render(<BrowserDemo/>);window.showMirrorDemo=()=>root.render(<MirrorDemo/>);
- window.showBlacklistDemo=(mode)=>{window.blacklistPreparations=[];window.blockBlacklistAlloha=mode==='refused';
+ window.showBlacklistDemo=(mode)=>{window.blacklistPreparations=[];
   localStorage.setItem('mv_watch_v1:test:kinobox%3A741231',JSON.stringify({voiceId:'lostfilm',season:3,episode:6}));
-  root.render(<BlacklistDemo key={mode} onlyMirror={mode==='mirror'}/>);};
+  root.render(<BlacklistDemo key={mode} mode={mode}/>);};
  `);
  const {createServer}=await import('vite');vite=await createServer({root,cacheDir:'.codex-local/cache/recovery-ui',logLevel:'error',server:{watch:null,port:0,strictPort:false,host:'127.0.0.1'}});await vite.listen();
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -90,7 +89,7 @@ const fs=require('node:fs/promises'),path=require('node:path'),assert=require('n
  await page.evaluate(()=>failMirror());await page.getByText('mirror fixture failed',{exact:true}).first().waitFor();
  assert.equal(await frame.count(),0);
  await page.route('**/online/blacklist-stream/alloha-playback',route=>route.fulfill({contentType:'application/vnd.apple.mpegurl',body:'#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:10\n#EXTINF:10,\n/fixture-segment.ts\n#EXT-X-ENDLIST\n'}));
- await page.evaluate(()=>showBlacklistDemo());
+ await page.evaluate(()=>showBlacklistDemo('alloha'));
  await page.getByRole('button',{name:'Смотреть серию 6',exact:true}).click();
  await page.locator('.mv-player-media').waitFor();
  const [native]=await page.evaluate(()=>blacklistPreparations);
@@ -103,15 +102,15 @@ const fs=require('node:fs/promises'),path=require('node:path'),assert=require('n
   return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},body:'var player={seasons:[{ "season":3,"episodes":[{"episode":6,"hls":"https://media.example/s3e6.m3u8"}]}]}'});
  });
  await page.route('https://media.example/s3e6.m3u8',route=>route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},body:master}));
- for(const [mode,count] of [['refused',1],['mirror',0]]){
+ for(const mode of ['both','mirror']){
   const waitForMaster=page.waitForResponse('https://media.example/s3e6.m3u8');
   await page.evaluate(mode=>showBlacklistDemo(mode),mode);
   await page.getByRole('button',{name:'Смотреть серию 6',exact:true}).click();
   await waitForMaster;
   await page.locator('.mv-player-media').waitFor();
-  assert.equal(await page.evaluate(()=>blacklistPreparations.length),count);
+  assert.equal(await page.evaluate(()=>blacklistPreparations.length),0);
  }
  assert.equal(await frame.count(),0);
  assert.equal(providerRequests,0);
- assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:true,refreshes:1,preparations:count,healthyPlaybackNotRestarted:true,sharedDiscoveryRetainsVoices:true,sameVoiceMirror:true,blacklistFallback:true,blacklistMirrorOnly:true,providerFrames:0}));
+ assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:true,refreshes:1,preparations:count,healthyPlaybackNotRestarted:true,sharedDiscoveryRetainsVoices:true,sameVoiceMirror:true,blacklistPrefersDirectMirror:true,blacklistAllohaOnly:true,providerFrames:0}));
 })().catch(e=>{console.error(e.stack?.slice(0,1200)||e.message);process.exitCode=1;}).finally(async()=>{await browser?.close();await vite?.close();});

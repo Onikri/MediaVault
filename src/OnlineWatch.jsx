@@ -29,7 +29,6 @@ const signedOutForChapters=service=>['disconnected','unconfigured'].includes(ser
 import {bestQualityRow,qualityHeights} from './watch-quality.js';
 import {voiceSwitchState} from './voice-switch.js';
 import {usePlaceRevision} from './use-place-sync.js';
-import {prefersAlloha} from './alloha-connector.js';
 
 const noEntries=Object.freeze([]);
 export default function OnlineWatch({item:basisItem,profile:basisProfile=basisItem,discovery:basisDiscovery,service,userId,onSeasonBrowse}){
@@ -46,7 +45,6 @@ export default function OnlineWatch({item:basisItem,profile:basisProfile=basisIt
  const playbackMetadata=useMemo(()=>({...profile,ids:item.ids}),[profile,item.ids]);
  const languageFilter=useContentLanguage();
  const titleSeason=catalogueSeasonHint(item);
- const preferAlloha=prefersAlloha(item,profile,discovery.data?.sources);
  const titleVoices=useMemo(()=>{
   const found=discovery.data?.voices||[];
   return orderedVoices(voicesForCatalogue(found,discovery.data?.sources,titleSeason),saved.current,{filter:languageFilter,prefer:preferredVoiceLanguage(languageFilter),preferName:voiceHintFor(item)});
@@ -119,7 +117,7 @@ export default function OnlineWatch({item:basisItem,profile:basisProfile=basisIt
  }
  const qualityScan=useWatchQualities({voices,voiceId:voice?.id,episode,season,server:service.server,inspect,service,attempt:attempt+scanRun,scope:scanScope,identity});
  async function resolve(group,number,signal,excluded=failed.current,selectedSeason=season,requireEpisode=playing){
-  let last;for(const candidate of variantsFor(group,number,excluded,{preferAlloha})){
+  let last;for(const candidate of variantsFor(group,number,excluded)){
    try{const value=await inspect(candidate,signal,selectedSeason);if(!value.entries.some(e=>Number(e.number)===Number(number))&&requireEpisode)continue;return value;}
    catch(e){signal.throwIfAborted();last=e;}
   }throw last||Error('Эта серия не ответила ни в одном источнике выбранной озвучки.');
@@ -127,7 +125,7 @@ export default function OnlineWatch({item:basisItem,profile:basisProfile=basisIt
  useEffect(()=>{if(!voice){setEntries(noEntries);setVariant(null);setBusy(false);setError('');return;}const abort=new AbortController(),resolving=voice.id;settledVoice.current='';setBusy(true);setVariant(null);setError('');
   resolve(voice,episode,abort.signal,failed.current,season,playing||!!sceneJump.current).then(value=>{if(abort.signal.aborted)return;setEntries(value.entries);setSeasons(value.seasons);setVariant(value.variant);if(value.season!==season){setSeason(value.season);setBrowseSeason(value.season);}const selected=value.entries.find(e=>Number(e.number)===Number(episode))||value.entries[0];setEpisode(Number(selected.number));persist({voiceId:voice.id,episode:Number(selected.number),season:value.season});settledVoice.current=resolving;}).catch(e=>{if(!abort.signal.aborted){const loaded=frozen.current?.value;if(playing&&loadedVoiceId===resolving&&loaded?.voiceId===resolving&&!failed.current.has(loaded.variant.id)){setVariant(loaded.variant);setEntries(loaded.entries);setError('');}else{setVariant(null);setError(e.message);}settledVoice.current=resolving;}}).finally(()=>!abort.signal.aborted&&setBusy(false));
   return()=>abort.abort();
- },[voice?.id,variantRevision,preferAlloha,season,attempt,service.server]);
+ },[voice?.id,variantRevision,season,attempt,service.server]);
  useEffect(()=>{if(!playing||!voice)return;const key=identity+':'+voice.id+':'+season+':'+episode;if(tracked.current===key)return;tracked.current=key;
   persist({voiceId:voice.id,episode,season,usage:{...saved.current.usage,[voice.id]:(saved.current.usage?.[voice.id]||0)+1}});
  },[playing,voice?.id,episode,season,identity]);

@@ -17,11 +17,12 @@ async function libraryReady(name,signal){
   throw Error('Не удалось загрузить обработчик книги или архива. Проверь подключение к сети.');
 }
 
-function LegacyMediaViewer({item,catalog,libraryId,userId,onSelectItem,onClose,readWhole,prepareStream,onError,inline=false,renderEpisodeArtwork,onPlaybackChange,characterService}) {
+function LegacyMediaViewer({item,catalog,libraryId,userId,onSelectItem,onClose,readWhole,prepareStream,reconnectDrive,onError,inline=false,renderEpisodeArtwork,onPlaybackChange,characterService}) {
   const [source,setSource]=useState('');
   const [text,setText]=useState('');
   const [busy,setBusy]=useState(true);
   const [error,setError]=useState('');
+  const [streamAttempt,setStreamAttempt]=useState(0);
   const [page,setPage]=useState(0);
   const [pageCount,setPageCount]=useState(0);
   const [rendition,setRendition]=useState(null);
@@ -112,7 +113,7 @@ function LegacyMediaViewer({item,catalog,libraryId,userId,onSelectItem,onClose,r
       for(const url of urls.current)URL.revokeObjectURL(url);
       urls.current.clear();pageUrl.current='';mediaUrl.current='';entriesRef.current=[];
     };
-  },[item.id]);
+  },[item.id,streamAttempt]);
 
   useEffect(()=>{
     if(!pageCount)return;
@@ -140,6 +141,11 @@ function LegacyMediaViewer({item,catalog,libraryId,userId,onSelectItem,onClose,r
     }catch(cause){if(current===generation.current)report(cause);}
   }
 
+  async function retryAfterDrive(){
+    const current=generation.current;
+    if(await reconnectDrive?.()&&current===generation.current)setStreamAttempt(value=>value+1);
+  }
+
   return <section id="viewer" ref={panelRef} className={'mv-viewer'+(inline?' mv-viewer-inline':'')} role={inline?'region':'dialog'} aria-modal={inline?undefined:'true'} aria-label={item.name}>
     <header className="mv-viewer-head">
       <button id="closeViewer" className="mv-icon-button" aria-label="Закрыть просмотр" onClick={onClose}>←</button>
@@ -149,8 +155,8 @@ function LegacyMediaViewer({item,catalog,libraryId,userId,onSelectItem,onClose,r
       {busy&&<div className="mv-viewer-loading" role="status">Расшифровка на устройстве…</div>}
       {error&&<div className="mv-viewer-error" role="alert">{error}</div>}
       {isMedia&&(item.category==='video'
-        ?<MediaVaultPlayer characterService={characterService} userId={userId} item={item} source={source} catalog={catalog} libraryId={libraryId} mediaRef={mediaRef} onSelectItem={onSelectItem} onError={report} onPlaybackRecovered={()=>setError('')} busy={busy} renderEpisodeArtwork={renderEpisodeArtwork} onPlaybackChange={onPlaybackChange}/>
-        :<audio ref={mediaRef} src={source||undefined} controls preload="metadata" onError={()=>source&&report(Error('Браузер не смог воспроизвести аудио. Попробуй загрузить файл целиком.'))}/>)}
+        ?<MediaVaultPlayer key={streamAttempt} characterService={characterService} userId={userId} item={item} source={source} catalog={catalog} libraryId={libraryId} mediaRef={mediaRef} onSelectItem={onSelectItem} onError={report} onPlaybackRecovered={()=>setError('')} busy={busy} autoPlay renderEpisodeArtwork={renderEpisodeArtwork} onPlaybackChange={onPlaybackChange}/>
+        :<audio key={streamAttempt} ref={mediaRef} src={source||undefined} controls preload="metadata" onError={()=>source&&report(Error('Браузер не смог воспроизвести аудио. Попробуй загрузить файл целиком.'))}/>)}
       {isMedia&&!source&&!busy&&!error&&<p>Потоковое воспроизведение недоступно. Загрузи файл целиком.</p>}
       {(item.category==='image'||item.category==='manga')&&source&&<img src={source} alt={item.category==='manga'?'Страница '+(page+1):item.name}/>}
       {item.category==='book'&&extension==='pdf'&&source&&<iframe src={source} title={item.name}/>}
@@ -158,6 +164,8 @@ function LegacyMediaViewer({item,catalog,libraryId,userId,onSelectItem,onClose,r
       {item.category==='book'&&extension==='epub'&&<div className="mv-epub-host" ref={epubHost}/>}
     </div>
     <footer className="mv-viewer-tools">
+      {isMedia&&error&&!busy&&<button className="mv-button mv-button-secondary" onClick={()=>setStreamAttempt(value=>value+1)}>Повторить воспроизведение</button>}
+      {isMedia&&error&&!busy&&reconnectDrive&&<button className="mv-button mv-button-secondary" onClick={retryAfterDrive}>Подключить Drive заново</button>}
       {isMedia&&<button className="mv-button mv-button-secondary" disabled={busy} onClick={fallback}>Загрузить файл целиком (резервный режим)</button>}
       {item.category==='manga'&&pageCount>0&&<>
         {onSelectItem&&chapters.length>1&&<button className="mv-button mv-button-secondary manga-chapter-switch" disabled={chapterIndex<=0} onClick={()=>onSelectItem(chapters[chapterIndex-1])} aria-label="Предыдущая глава">← Глава</button>}

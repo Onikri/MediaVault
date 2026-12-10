@@ -80,25 +80,50 @@ export function useKineticPagePhysics(heroRef, sections, playerId = 'watch-playe
     pastHero: false,
     navIntro: 0,
     playerOffsetY: 0,
+    heroCovered: false,
   });
 
   const smoothIndexRef = useRef(0);
   const velocityRef = useRef(0);
   const headerTRef = useRef(0);
   const lastScrollYRef = useRef(0);
+  const sectionIds = sections.map(section => section.id).join(' ');
 
   useEffect(() => {
     // The tracker sleeps once scroll, inertia and the navbar morph have settled,
     // and wakes on scroll, resize or a change of page height: an idle title page
     // no longer measures the layout on every frame.
-    let rafId = null, calm = 0;
+    const ids = sectionIds.split(' ').filter(Boolean);
+    if (!ids.length) return;
+    const nodes = ids.map(id => document.getElementById(id));
+    const player = document.getElementById(playerId);
+    const cover = nodes[0]?.closest('main');
+    const top = node => {
+      let offset = 0;
+      for (let element = node; element; element = element.offsetParent) offset += element.offsetTop;
+      return offset;
+    };
+    let rafId = null, calm = 0, layout;
     const wake = () => {calm = 0; if (rafId == null) rafId = window.requestAnimationFrame(tick);};
+    const remeasure = () => { layout = null; wake(); };
 
     const tick = () => {
       let settled = false;
       try {
         const scrollY = window.scrollY || window.pageYOffset || 0;
-        const viewportH = window.innerHeight || 800;
+        // The layout boxes do not move with the kinetic transforms. Read them
+        // together only when their sizes change, then subtract scroll per frame.
+        if (!layout) {
+          const viewportH = window.innerHeight || 800;
+          layout = {viewportH, heroHeight: heroRef.current?.offsetHeight || viewportH,
+            coverTop: cover ? top(cover) : Infinity,
+            playerTop: player ? top(player) : 0, playerHeight: player?.offsetHeight || 0,
+            sectionTops: nodes.map(top), scrollEnd: document.documentElement.scrollHeight - viewportH};
+        }
+        const {viewportH, heroHeight, coverTop, playerTop, playerHeight, sectionTops, scrollEnd} = layout;
+        // The card's rounded corners can expose the showcase until the
+        // complete radius is above the viewport.
+        const heroCovered = scrollY > coverTop + 40;
 
         // 1. Уход витрины и точная привязка появления «СМОТРЕТЬ» к реальному положению плеера
         let heroRatio = 0;
@@ -107,13 +132,11 @@ export function useKineticPagePhysics(heroRef, sections, playerId = 'watch-playe
         let playerOffsetY = 0;
 
         if (heroRef.current) {
-          const heroHeight = heroRef.current.offsetHeight || viewportH;
           heroRatio = Math.max(0, Math.min(1, scrollY / (heroHeight * 0.85)));
 
-          const playerEl = document.getElementById(playerId);
-          if (playerEl) {
-            const pRect = playerEl.getBoundingClientRect();
-            const playerCenterY = pRect.top + pRect.height * 0.5;
+          if (player) {
+            const playerY = playerTop - scrollY;
+            const playerCenterY = playerY + playerHeight * 0.5;
 
             // Пока плеер поднимается к центру экрана, типографика физически держится на его уровне
             playerOffsetY = Math.max(
@@ -125,10 +148,10 @@ export function useKineticPagePhysics(heroRef, sections, playerId = 'watch-playe
             // и собирается в 100% фокус к моменту выравнивания плеера на экране
             const triggerStart = viewportH * 0.62;
             const triggerFull = viewportH * 0.22;
-            pastHero = pRect.top < triggerStart;
+            pastHero = playerY < triggerStart;
             navIntro = Math.max(
               0,
-              Math.min(1, (triggerStart - pRect.top) / Math.max(1, triggerStart - triggerFull))
+              Math.min(1, (triggerStart - playerY) / Math.max(1, triggerStart - triggerFull))
             );
           } else {
             pastHero = scrollY >= heroHeight * 0.6;
@@ -148,21 +171,17 @@ export function useKineticPagePhysics(heroRef, sections, playerId = 'watch-playe
         }
 
         // 2. Вычисление непрерывного индекса главы по положению разделов
-        const anchorY = viewportH * 0.34;
-        const rects = sections.map((sec) => {
-          const el = document.getElementById(sec.id);
-          return el ? el.getBoundingClientRect().top : 0;
-        });
+        const anchorY = viewportH * 0.34 + scrollY;
 
         let targetIndex = 0;
-        if (rects[0] >= anchorY) {
+        if (sectionTops[0] >= anchorY) {
           targetIndex = 0;
-        } else if (rects[rects.length - 1] <= anchorY) {
-          targetIndex = sections.length - 1;
+        } else if (sectionTops.at(-1) <= anchorY) {
+          targetIndex = ids.length - 1;
         } else {
-          for (let i = 0; i < rects.length - 1; i++) {
-            const curr = rects[i];
-            const next = rects[i + 1];
+          for (let i = 0; i < sectionTops.length - 1; i++) {
+            const curr = sectionTops[i];
+            const next = sectionTops[i + 1];
             if (curr <= anchorY && next > anchorY) {
               const span = Math.max(1, next - curr);
               const t = (anchorY - curr) / span;
@@ -174,8 +193,8 @@ export function useKineticPagePhysics(heroRef, sections, playerId = 'watch-playe
 
         // The last chapter may be too short to reach the anchor before the page
         // ends: over the final stretch of the scroll the focus glides onto it.
-        const rest = (document.documentElement.scrollHeight - viewportH) - scrollY, reach = viewportH * 0.4;
-        if (sections.length > 1 && rest < reach) targetIndex += ((sections.length - 1) - targetIndex) * Math.max(0, Math.min(1, 1 - rest / reach));
+        const rest = scrollEnd - scrollY, reach = viewportH * 0.4;
+        if (ids.length > 1 && rest < reach) targetIndex += ((ids.length - 1) - targetIndex) * Math.max(0, Math.min(1, 1 - rest / reach));
 
         // 3. Мягкая пружинная инерция и сглаженная скорость скролла
         const deltaScroll = scrollY - lastScrollYRef.current;
@@ -189,33 +208,35 @@ export function useKineticPagePhysics(heroRef, sections, playerId = 'watch-playe
         if (Math.abs(targetIndex - smoothIndexRef.current) < 0.0008) smoothIndexRef.current = targetIndex;
         settled = deltaScroll === 0 && velocityRef.current === 0 && smoothIndexRef.current === targetIndex && headerTRef.current === targetHeaderT;
 
-        const clampedSmooth = Math.max(0, Math.min(sections.length - 1, smoothIndexRef.current));
+        const clampedSmooth = Math.max(0, Math.min(ids.length - 1, smoothIndexRef.current));
         // Section wrappers and cards read these directly (no React render per frame).
         publishPhysics(clampedSmooth, velocityRef.current);
         const activeIdx = Math.min(
-          sections.length - 1,
+          ids.length - 1,
           Math.max(0, Math.floor(clampedSmooth + 0.32))
         );
 
         setState((prev) => {
           const changed =
-            prev.activeId !== sections[activeIdx].id ||
+            prev.activeId !== ids[activeIdx] ||
             Math.abs(prev.smoothIndex - clampedSmooth) > 0.001 ||
             Math.abs(prev.velocity - velocityRef.current) > 0.0012 ||
             Math.abs(prev.heroRatio - heroRatio) > 0.004 ||
             Math.abs(prev.headerT - headerTRef.current) > 0.002 ||
             prev.pastHero !== pastHero ||
+            prev.heroCovered !== heroCovered ||
             Math.abs(prev.navIntro - navIntro) > 0.004 ||
             Math.abs(prev.playerOffsetY - playerOffsetY) > 0.5;
 
           if (!changed) return prev;
           return {
-            activeId: sections[activeIdx].id,
+            activeId: ids[activeIdx],
             smoothIndex: clampedSmooth,
             velocity: velocityRef.current,
             heroRatio,
             headerT: headerTRef.current,
             pastHero,
+            heroCovered,
             navIntro,
             playerOffsetY,
           };
@@ -229,17 +250,17 @@ export function useKineticPagePhysics(heroRef, sections, playerId = 'watch-playe
     };
 
     wake();
-    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(wake);
-    resize?.observe(document.documentElement);
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(remeasure);
+    for (const node of [document.body, heroRef.current, player, ...nodes]) if (node) resize?.observe(node);
     window.addEventListener('scroll', wake, {passive: true});
-    window.addEventListener('resize', wake);
+    window.addEventListener('resize', remeasure);
     return () => {
       if (rafId != null) window.cancelAnimationFrame(rafId);
       resize?.disconnect();
       window.removeEventListener('scroll', wake);
-      window.removeEventListener('resize', wake);
+      window.removeEventListener('resize', remeasure);
     };
-  }, [heroRef, sections, playerId]);
+  }, [heroRef, sectionIds, playerId]);
 
   return state;
 }

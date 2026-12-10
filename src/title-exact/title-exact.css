@@ -104,3 +104,5 @@ html[data-blossom] .mv-tw .kt-hero .hero-backdrop-drift.kt-cover > :not(img) { o
 @media (prefers-reduced-motion: reduce) { .kt-pulse, .kt-dot-pulse { animation: none; } }
 html[data-blossom] .mv-tw .kt-cover.kt-contain img { object-fit: contain; }
 html[data-blossom] .mv-tw .kt-cover.kt-top img { object-position: 50% 15%; }
+.kt-hero[data-covered]{visibility:hidden}
+[data-kinetic-transform][data-kinetic-near]{will-change:transform}
