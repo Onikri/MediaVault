@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { KineticSectionBlock } from './kinetic.jsx';
 import { useKineticPagePhysics, LeftKineticNavigator, MobileChapterPill, IconPlay, IconBookmark, IconDownload, IconStar } from './kinetic-ui.jsx';
@@ -24,6 +24,40 @@ function titleLines(name) {
   return [words.slice(0, best).join(' '), words.slice(best).join(' ')];
 }
 
+function HeroGlow({className, color}) {
+  const shape = useRef(null), texture = useRef(null);
+
+  useLayoutEffect(() => {
+    const node = shape.current, canvas = texture.current;
+    const context = canvas.getContext('2d');
+    if (!context || !('filter' in context) || !context.roundRect || typeof ResizeObserver !== 'function') return;
+    const scale = 0.25, blur = 150, padding = blur * 3;
+    let paintedWidth = 0, paintedHeight = 0;
+    const paint = () => {
+      const {clientWidth: width, clientHeight: height} = node;
+      if (!width || !height || (width === paintedWidth && height === paintedHeight)) return;
+      paintedWidth = width;
+      paintedHeight = height;
+      canvas.width = Math.ceil((width + 2 * padding) * scale);
+      canvas.height = Math.ceil((height + 2 * padding) * scale);
+      context.fillStyle = color;
+      context.filter = `blur(${blur * scale}px)`;
+      context.beginPath();
+      context.roundRect(padding * scale, padding * scale, width * scale, height * scale, Math.min(width, height) * scale / 2);
+      context.fill();
+      node.dataset.rasterized = '';
+    };
+    paint();
+    const resize = new ResizeObserver(paint);
+    resize.observe(node);
+    return () => resize.disconnect();
+  }, [color]);
+
+  return <div ref={shape} className={`kt-hero-glow absolute ${className}`} style={{'--kt-glow-color': color}} aria-hidden="true">
+    <canvas ref={texture} />
+  </div>;
+}
+
 export default function KineticTitle({
   sections, isNoir = false, morphEnabled: morphAllowed = true,
   backdrop, nativeName, poster, posterTop, posterAge, posterKicker, posterTitle, sourceLabel, sourceDetail,
@@ -44,7 +78,7 @@ export default function KineticTitle({
   // Physics and navigation see only the chapter list; it changes only when sections come or go.
   const chapterKey = sections.map((s) => s.id + ':' + s.label).join('|');
   const chapters = useMemo(() => sections.map(({ node, ...chapter }) => chapter), [chapterKey]);
-  const { activeId, smoothIndex, velocity, heroRatio, headerT, pastHero, navIntro, playerOffsetY, heroCovered } = useKineticPagePhysics(heroRef, chapters, 'title-watch-anchor');
+  const { activeId, smoothIndex, velocity, heroRatio, headerT, pastHero, navIntro, playerOffsetY, heroCovered, heroBackdropInset } = useKineticPagePhysics(heroRef, chapters, 'title-watch-anchor');
   const activeIdx = Math.max(0, sections.findIndex((s) => s.id === activeId));
   const activeSection = sections[activeIdx] || sections[0];
   const [lightLine, heavyLine] = useMemo(() => titleLines(name), [name]);
@@ -154,7 +188,7 @@ export default function KineticTitle({
         @keyframes mvEq { from { height: 25%; } to { height: 100%; } }
         @keyframes mvTrailer { from { width: 0%; } to { width: 100%; } }
         .hero-film-grain {
-          background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 0);
+          background-image: radial-gradient(rgba(100, 100, 100, 0.01575) 1px, transparent 0);
           background-size: 4px 4px;
         }
         .noir-dot-bg {
@@ -209,20 +243,22 @@ export default function KineticTitle({
             transform: `scale(${(1.01 + heroRatio * 0.09).toFixed(3)}) translate3d(calc(var(--hero-pointer-x, 0) * -10px), calc(var(--hero-pointer-y, 0) * -7px), 0)`,
             filter: heroRatio > 0.04 ? `blur(${(heroRatio * 12).toFixed(1)}px) brightness(${(1 - heroRatio * 0.52).toFixed(2)})` : 'none',
           }}>
-          <div className={`absolute inset-0 hero-backdrop-drift transition-opacity duration-1000 ${heroLoaded ? 'opacity-100' : 'opacity-0'}`}
-            style={{ background: isNoir ? 'radial-gradient(ellipse 80% 70% at 64% 30%, rgba(255,255,255,0.12), #050505 68%)' : 'radial-gradient(ellipse 85% 75% at 66% 28%, rgba(225, 29, 72, 0.10) 0%, rgba(36, 13, 24, 0.30) 44%, #070508 100%)' }} />
-          {backdrop && <div className={`absolute inset-0 hero-backdrop-drift kt-cover transition-opacity duration-1000 ${heroLoaded ? (isNoir ? 'opacity-60 grayscale' : 'opacity-90') : 'opacity-0'}`}>
-            {backdrop}
-          </div>}
-          {!isNoir && (
-            <>
-              <div className="absolute top-[-10%] right-[8%] w-[52vw] h-[52vw] max-w-[760px] rounded-full blur-[150px] transition-colors duration-700" style={{ backgroundColor: 'rgba(244, 63, 94, 0.12)' }} />
-              <div className="absolute bottom-[5%] left-[12%] w-[44vw] h-[44vw] max-w-[620px] rounded-full blur-[150px] transition-colors duration-700" style={{ backgroundColor: 'rgba(99, 102, 241, 0.08)' }} />
-            </>
-          )}
-          <div className="absolute inset-0 hero-film-grain opacity-35 mix-blend-overlay pointer-events-none" />
-          <div className="absolute inset-0 pointer-events-none" style={{ background: 'linear-gradient(180deg, rgba(6,4,6,0.68) 0%, rgba(6,4,6,0.12) 28%, rgba(8,5,8,0.48) 64%, rgba(9,5,8,0.96) 100%)' }} />
-          <div className="absolute inset-0 pointer-events-none" style={{ background: 'linear-gradient(90deg, rgba(7,4,7,0.88) 0%, rgba(7,4,7,0.48) 42%, rgba(7,4,7,0.18) 68%, rgba(7,4,7,0.82) 100%)' }} />
+          <div className="absolute inset-0" style={{clipPath:heroBackdropInset ? `inset(-64px -64px ${heroBackdropInset}px -64px)` : undefined}}>
+            <div className={`absolute inset-0 hero-backdrop-drift transition-opacity duration-1000 ${heroLoaded ? 'opacity-100' : 'opacity-0'}`}
+              style={{ background: isNoir ? 'radial-gradient(ellipse 80% 70% at 64% 30%, rgba(255,255,255,0.12), #050505 68%)' : 'radial-gradient(ellipse 85% 75% at 66% 28%, rgba(225, 29, 72, 0.10) 0%, rgba(36, 13, 24, 0.30) 44%, #070508 100%)' }} />
+            {backdrop && <div className={`absolute inset-0 hero-backdrop-drift kt-cover transition-opacity duration-1000 ${heroLoaded ? (isNoir ? 'opacity-60 grayscale' : 'opacity-90') : 'opacity-0'}`}>
+              {backdrop}
+            </div>}
+            {!isNoir && (
+              <>
+                <HeroGlow className="top-[-10%] right-[8%] w-[52vw] h-[52vw] max-w-[760px]" color="rgba(244, 63, 94, 0.12)" />
+                <HeroGlow className="bottom-[5%] left-[12%] w-[44vw] h-[44vw] max-w-[620px]" color="rgba(99, 102, 241, 0.08)" />
+              </>
+            )}
+            <div className="absolute inset-0 hero-film-grain pointer-events-none" />
+            <div className="absolute inset-0 pointer-events-none" style={{ background: 'linear-gradient(180deg, rgba(6,4,6,0.68) 0%, rgba(6,4,6,0.12) 28%, rgba(8,5,8,0.48) 64%, rgba(9,5,8,0.96) 100%)' }} />
+            <div className="absolute inset-0 pointer-events-none" style={{ background: 'linear-gradient(90deg, rgba(7,4,7,0.88) 0%, rgba(7,4,7,0.48) 42%, rgba(7,4,7,0.18) 68%, rgba(7,4,7,0.82) 100%)' }} />
+          </div>
         </div>
 
         <div className="pointer-events-none absolute inset-0 bg-[#080406] z-[5]" style={{ opacity: Number(Math.min(0.95, Math.pow(heroRatio, 1.2) * 0.95).toFixed(3)) }} />

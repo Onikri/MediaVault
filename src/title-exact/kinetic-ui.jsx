@@ -81,6 +81,7 @@ export function useKineticPagePhysics(heroRef, sections, playerId = 'watch-playe
     navIntro: 0,
     playerOffsetY: 0,
     heroCovered: false,
+    heroBackdropInset: 0,
   });
 
   const smoothIndexRef = useRef(0);
@@ -124,6 +125,10 @@ export function useKineticPagePhysics(heroRef, sections, playerId = 'watch-playe
         // The card's rounded corners can expose the showcase until the
         // complete radius is above the viewport.
         const heroCovered = scrollY > coverTop + 40;
+        // Keep enough of the hidden backdrop to feed the blur and parallax at
+        // the overlap. Clip in blocks so the filter surface can be reused.
+        const hidden = heroHeight + scrollY - coverTop;
+        const heroBackdropInset = Math.floor(Math.max(0, Math.min(heroHeight - 128, hidden - 120 - heroHeight * .05)) / 128) * 128;
 
         // 1. Уход витрины и точная привязка появления «СМОТРЕТЬ» к реальному положению плеера
         let heroRatio = 0;
@@ -225,6 +230,7 @@ export function useKineticPagePhysics(heroRef, sections, playerId = 'watch-playe
             Math.abs(prev.headerT - headerTRef.current) > 0.002 ||
             prev.pastHero !== pastHero ||
             prev.heroCovered !== heroCovered ||
+            prev.heroBackdropInset !== heroBackdropInset ||
             Math.abs(prev.navIntro - navIntro) > 0.004 ||
             Math.abs(prev.playerOffsetY - playerOffsetY) > 0.5;
 
@@ -237,6 +243,7 @@ export function useKineticPagePhysics(heroRef, sections, playerId = 'watch-playe
             headerT: headerTRef.current,
             pastHero,
             heroCovered,
+            heroBackdropInset,
             navIntro,
             playerOffsetY,
           };

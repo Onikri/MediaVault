@@ -9,8 +9,9 @@ html[data-blossom] .ambient-depth>i{position:absolute;display:block;border-radiu
 html[data-blossom] .ambient-depth>i:nth-child(1){top:-28vmax;left:-18vmax;width:78vmax;height:78vmax;background:radial-gradient(closest-side,color-mix(in srgb,var(--color-blossom) 26%,transparent),transparent);transform:var(--ambient-a)}
 html[data-blossom] .ambient-depth>i:nth-child(2){right:-26vmax;top:18vh;width:72vmax;height:72vmax;background:radial-gradient(closest-side,color-mix(in srgb,var(--color-burgundy) 34%,transparent),transparent);transform:var(--ambient-b)}
 html[data-blossom] .ambient-depth>i:nth-child(3){left:12vw;bottom:-36vmax;width:84vmax;height:84vmax;background:radial-gradient(closest-side,color-mix(in srgb,var(--color-crimson) 20%,transparent),transparent);transform:var(--ambient-c)}
-/* Fine grain keeps the dark from looking like flat grey. */
-html[data-blossom] .ambient-backdrop::after{content:'';position:absolute;inset:0;opacity:.07;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* The 160px fractal grain is tinted to the dark canvas so the compositor can
+   reuse the tile while the light moves beneath it. */
+html[data-blossom] .ambient-backdrop::after{content:'';position:absolute;inset:0;opacity:.07;background-image:url('./ambient-grain.webp')}
 /* The light rests half-way along the path it used to drift. */
 html[data-blossom] .ambient-depth{--ambient-a:translate3d(8vmax,6vmax,0) scale(1.06);--ambient-b:translate3d(-9vmax,-5vmax,0) scale(.96);--ambient-c:translate3d(6vmax,-7vmax,0) scale(1.04)}
 /* Scroll parallax: the light moves a little slower than the page. */

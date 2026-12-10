@@ -106,3 +106,13 @@ html[data-blossom] .mv-tw .kt-cover.kt-contain img { object-fit: contain; }
 html[data-blossom] .mv-tw .kt-cover.kt-top img { object-position: 50% 15%; }
 .kt-hero[data-covered]{visibility:hidden}
 [data-kinetic-transform][data-kinetic-near]{will-change:transform}
+
+/* The light texture is rasterized at its layout size, then moves with the showcase. */
+.kt-hero-glow::before{
+ content:'';position:absolute;inset:0;border-radius:9999px;background:var(--kt-glow-color);filter:blur(150px);
+}
+.kt-hero-glow canvas{
+ position:absolute;top:-450px;left:-450px;width:calc(100% + 900px);height:calc(100% + 900px);visibility:hidden;
+}
+.kt-hero-glow[data-rasterized]::before{display:none}
+.kt-hero-glow[data-rasterized] canvas{visibility:inherit}
