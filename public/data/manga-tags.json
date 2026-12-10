@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-16T11:44:56Z",
+  "generatedAt": "2026-12-10T14:07:28Z",
   "scope": "public_taxonomy_only",
   "coverageGuaranteed": false,
   "sources": [
@@ -8,9 +8,9 @@
       "domain": "hentailib.me",
       "name": "HentaiLib",
       "integration": "native",
-      "status": "complete",
-      "tagsFound": 269,
-      "reason": "explicit_public_taxonomy",
+      "status": "stale",
+      "tagsFound": 398,
+      "reason": "robots_or_network",
       "note": "LibGroup API; source images are verified per title."
     },
     {
@@ -19,7 +19,7 @@
       "integration": "native",
       "status": "stale",
       "tagsFound": 367,
-      "reason": "public_catalogue_unavailable",
+      "reason": "no_public_tags_found",
       "note": "Native public HTML parser and reader."
     },
     {
@@ -28,7 +28,7 @@
       "integration": "mirror",
       "status": "stale",
       "tagsFound": 367,
-      "reason": "public_catalogue_unavailable",
+      "reason": "no_public_tags_found",
       "note": "Only confirmed x17.h-chan.me mirror is allowed; root domain is not assumed equivalent."
     },
     {
@@ -62,19 +62,10 @@
       "domain": "y.hentaichan.live",
       "name": "Y-HentaiChan",
       "integration": "unverified",
-      "status": "stale",
-      "tagsFound": 288,
-      "reason": "public_catalogue_unavailable",
+      "status": "partial",
+      "tagsFound": 190,
+      "reason": "one_public_catalogue_page",
       "note": "Distinct subdomain; not an approved HentaiChan reader mirror."
-    },
-    {
-      "domain": "yaoi-chan.me",
-      "name": "YaoiChan",
-      "integration": "extension",
-      "status": "stale",
-      "tagsFound": 113,
-      "reason": "public_catalogue_unavailable",
-      "note": "Only if an exact installed Suwayomi source exists."
     },
     {
       "domain": "hmanga.su",
@@ -88,20 +79,20 @@
     {
       "domain": "hentaros.com",
       "name": "Hentaros",
-      "integration": "extension",
+      "integration": "native",
       "status": "partial",
       "tagsFound": 1,
       "reason": "one_public_catalogue_page",
-      "note": "Extension only if installed; no verified native parser."
+      "note": "Native gallery reader for catalogue_html cards (manga_hentaros)."
     },
     {
       "domain": "online.hentaimoody.com",
       "name": "HentaiMoody",
-      "integration": "extension",
+      "integration": "native",
       "status": "unavailable",
       "tagsFound": 0,
       "reason": "no_public_tags_found",
-      "note": "Extension only if installed; no verified native parser."
+      "note": "Native reader for catalogue_html cards: chapter and image manifests (manga_hentaimoody)."
     },
     {
       "domain": "nude-moon.org",
@@ -119,24 +110,24 @@
       "status": "unavailable",
       "tagsFound": 0,
       "reason": "robots_or_network",
-      "note": "Grouple-family Suwayomi source; no session/cookie bypass."
+      "note": "GroupLe profile in manga_ru_families; chapters answer 404 to guests (login only), never bypassed."
     },
     {
       "domain": "mangalib.org",
       "name": "MangaLib",
       "integration": "native",
-      "status": "complete",
-      "tagsFound": 196,
-      "reason": "explicit_public_taxonomy",
+      "status": "stale",
+      "tagsFound": 235,
+      "reason": "robots_or_network",
       "note": "LibGroup API uses canonical mangalib.me, with mangalib.org as known mirror."
     },
     {
       "domain": "v2.shlib.life",
       "name": "SlashLIB",
       "integration": "native",
-      "status": "complete",
-      "tagsFound": 206,
-      "reason": "explicit_public_taxonomy",
+      "status": "stale",
+      "tagsFound": 253,
+      "reason": "robots_or_network",
       "note": "LibGroup API for SlashLIB."
     },
     {
@@ -176,8 +167,7 @@
         "18_плюс"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -317,8 +307,8 @@
       "category": "genre",
       "label": "Арт",
       "originalLabels": [
-        "арт",
-        "Арт"
+        "Арт",
+        "арт"
       ],
       "sources": [
         "hentailib.me",
@@ -446,8 +436,7 @@
       "sources": [
         "h-chan.me",
         "hentaichan.live",
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -483,8 +472,7 @@
         "веб"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -561,8 +549,7 @@
         "hentailib.me",
         "manga-chan.me",
         "mangalib.org",
-        "v2.shlib.life",
-        "yaoi-chan.me"
+        "v2.shlib.life"
       ]
     },
     {
@@ -588,17 +575,6 @@
       "sources": [
         "h-chan.me",
         "hentaichan.live"
-      ]
-    },
-    {
-      "key": "групповой секс",
-      "category": "genre",
-      "label": "групповой_секс",
-      "originalLabels": [
-        "групповой_секс"
-      ],
-      "sources": [
-        "yaoi-chan.me"
       ]
     },
     {
@@ -655,8 +631,7 @@
         "додзинси"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -675,8 +650,8 @@
       "category": "genre",
       "label": "Драма",
       "originalLabels": [
-        "драма",
-        "Драма"
+        "Драма",
+        "драма"
       ],
       "sources": [
         "h-chan.me",
@@ -684,8 +659,7 @@
         "hentailib.me",
         "manga-chan.me",
         "mangalib.org",
-        "v2.shlib.life",
-        "yaoi-chan.me"
+        "v2.shlib.life"
       ]
     },
     {
@@ -702,24 +676,13 @@
     {
       "key": "жестокость",
       "category": "genre",
-      "label": "Жестокость",
+      "label": "Жестокость и кровь",
       "originalLabels": [
         "жестокость"
       ],
       "sources": [
         "h-chan.me",
         "hentaichan.live"
-      ]
-    },
-    {
-      "key": "животные",
-      "category": "genre",
-      "label": "Животные",
-      "originalLabels": [
-        "животные"
-      ],
-      "sources": [
-        "yaoi-chan.me"
       ]
     },
     {
@@ -760,17 +723,6 @@
       ]
     },
     {
-      "key": "инцест",
-      "category": "genre",
-      "label": "инцест",
-      "originalLabels": [
-        "инцест"
-      ],
-      "sources": [
-        "yaoi-chan.me"
-      ]
-    },
-    {
       "key": "исекай",
       "category": "genre",
       "label": "Исекай",
@@ -784,9 +736,9 @@
       ]
     },
     {
-      "key": "история",
+      "key": "историческое",
       "category": "genre",
-      "label": "История",
+      "label": "Историческое",
       "originalLabels": [
         "История",
         "история"
@@ -841,15 +793,17 @@
       "category": "genre",
       "label": "Комедия",
       "originalLabels": [
+        "Комедия",
         "комедия",
-        "Комедия"
+        "юмор"
       ],
       "sources": [
+        "h-chan.me",
+        "hentaichan.live",
         "hentailib.me",
         "manga-chan.me",
         "mangalib.org",
-        "v2.shlib.life",
-        "yaoi-chan.me"
+        "v2.shlib.life"
       ]
     },
     {
@@ -1076,8 +1030,7 @@
       "sources": [
         "hentailib.me",
         "mangalib.org",
-        "v2.shlib.life",
-        "yaoi-chan.me"
+        "v2.shlib.life"
       ]
     },
     {
@@ -1171,15 +1124,14 @@
       "category": "genre",
       "label": "Повседневность",
       "originalLabels": [
-        "Повседневность",
-        "повседневность"
+        "повседневность",
+        "Повседневность"
       ],
       "sources": [
         "hentailib.me",
         "manga-chan.me",
         "mangalib.org",
-        "v2.shlib.life",
-        "yaoi-chan.me"
+        "v2.shlib.life"
       ]
     },
     {
@@ -1237,8 +1189,8 @@
       "category": "genre",
       "label": "Приключения",
       "originalLabels": [
-        "приключения",
-        "Приключения"
+        "Приключения",
+        "приключения"
       ],
       "sources": [
         "hentailib.me",
@@ -1260,9 +1212,9 @@
       ]
     },
     {
-      "key": "психология",
+      "key": "психологическое",
       "category": "genre",
-      "label": "Психология",
+      "label": "Психологическое",
       "originalLabels": [
         "психология",
         "Психология"
@@ -1271,8 +1223,7 @@
         "hentailib.me",
         "manga-chan.me",
         "mangalib.org",
-        "v2.shlib.life",
-        "yaoi-chan.me"
+        "v2.shlib.life"
       ]
     },
     {
@@ -1301,8 +1252,7 @@
         "hentailib.me",
         "manga-chan.me",
         "mangalib.org",
-        "v2.shlib.life",
-        "yaoi-chan.me"
+        "v2.shlib.life"
       ]
     },
     {
@@ -1316,17 +1266,6 @@
         "hentailib.me",
         "mangalib.org",
         "v2.shlib.life"
-      ]
-    },
-    {
-      "key": "сборник",
-      "category": "genre",
-      "label": "сборник",
-      "originalLabels": [
-        "сборник"
-      ],
-      "sources": [
-        "yaoi-chan.me"
       ]
     },
     {
@@ -1351,8 +1290,8 @@
       "category": "genre",
       "label": "Сёдзё",
       "originalLabels": [
-        "сёдзё",
-        "Сёдзё"
+        "Сёдзё",
+        "сёдзё"
       ],
       "sources": [
         "hentailib.me",
@@ -1392,8 +1331,8 @@
       "category": "genre",
       "label": "Сёнэн",
       "originalLabels": [
-        "Сёнэн",
-        "сёнэн"
+        "сёнэн",
+        "Сёнэн"
       ],
       "sources": [
         "hentailib.me",
@@ -1407,24 +1346,12 @@
       "category": "genre",
       "label": "Сёнэн-ай",
       "originalLabels": [
-        "Сёнэн-ай",
-        "сёнэн-ай"
+        "сёнэн-ай",
+        "Сёнэн-ай"
       ],
       "sources": [
         "hentailib.me",
-        "v2.shlib.life",
-        "yaoi-chan.me"
-      ]
-    },
-    {
-      "key": "сетакон",
-      "category": "genre",
-      "label": "сетакон",
-      "originalLabels": [
-        "сетакон"
-      ],
-      "sources": [
-        "yaoi-chan.me"
+        "v2.shlib.life"
       ]
     },
     {
@@ -1432,14 +1359,13 @@
       "category": "genre",
       "label": "Спорт",
       "originalLabels": [
-        "Спорт",
-        "спорт"
+        "спорт",
+        "Спорт"
       ],
       "sources": [
         "hentailib.me",
         "mangalib.org",
-        "v2.shlib.life",
-        "yaoi-chan.me"
+        "v2.shlib.life"
       ]
     },
     {
@@ -1484,8 +1410,8 @@
       "category": "genre",
       "label": "Сэйнэн",
       "originalLabels": [
-        "сэйнэн",
-        "Сэйнэн"
+        "Сэйнэн",
+        "сэйнэн"
       ],
       "sources": [
         "hentailib.me",
@@ -1535,8 +1461,8 @@
       "category": "genre",
       "label": "Трагедия",
       "originalLabels": [
-        "Трагедия",
-        "трагедия"
+        "трагедия",
+        "Трагедия"
       ],
       "sources": [
         "hentailib.me",
@@ -1562,15 +1488,14 @@
       "category": "genre",
       "label": "Триллер",
       "originalLabels": [
-        "Триллер",
-        "триллер"
+        "триллер",
+        "Триллер"
       ],
       "sources": [
         "hentailib.me",
         "manga-chan.me",
         "mangalib.org",
-        "v2.shlib.life",
-        "yaoi-chan.me"
+        "v2.shlib.life"
       ]
     },
     {
@@ -1578,15 +1503,17 @@
       "category": "genre",
       "label": "Ужасы",
       "originalLabels": [
+        "Ужасы",
         "ужасы",
-        "Ужасы"
+        "хоррор"
       ],
       "sources": [
+        "h-chan.me",
+        "hentaichan.live",
         "hentailib.me",
         "manga-chan.me",
         "mangalib.org",
-        "v2.shlib.life",
-        "yaoi-chan.me"
+        "v2.shlib.life"
       ]
     },
     {
@@ -1647,31 +1574,18 @@
       ]
     },
     {
-      "key": "хоррор",
-      "category": "genre",
-      "label": "хоррор",
-      "originalLabels": [
-        "хоррор"
-      ],
-      "sources": [
-        "h-chan.me",
-        "hentaichan.live"
-      ]
-    },
-    {
       "key": "школа",
       "category": "genre",
       "label": "Школа",
       "originalLabels": [
-        "Школа",
-        "школа"
+        "школа",
+        "Школа"
       ],
       "sources": [
         "hentailib.me",
         "manga-chan.me",
         "mangalib.org",
-        "v2.shlib.life",
-        "yaoi-chan.me"
+        "v2.shlib.life"
       ]
     },
     {
@@ -1701,7 +1615,7 @@
     {
       "key": "экшен",
       "category": "genre",
-      "label": "Экшен",
+      "label": "Экшн",
       "originalLabels": [
         "action",
         "Боевик",
@@ -1739,8 +1653,7 @@
       "sources": [
         "manga-chan.me",
         "mangalib.org",
-        "v2.shlib.life",
-        "yaoi-chan.me"
+        "v2.shlib.life"
       ]
     },
     {
@@ -1762,18 +1675,6 @@
       "label": "эччи",
       "originalLabels": [
         "эччи"
-      ],
-      "sources": [
-        "h-chan.me",
-        "hentaichan.live"
-      ]
-    },
-    {
-      "key": "юмор",
-      "category": "genre",
-      "label": "юмор",
-      "originalLabels": [
-        "юмор"
       ],
       "sources": [
         "h-chan.me",
@@ -1808,8 +1709,7 @@
         "h-chan.me",
         "hentaichan.live",
         "hentailib.me",
-        "v2.shlib.life",
-        "yaoi-chan.me"
+        "v2.shlib.life"
       ]
     },
     {
@@ -1820,8 +1720,7 @@
         "18 плюс"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -1861,8 +1760,7 @@
         "h-chan.me",
         "hentaichan.live",
         "manga-chan.me",
-        "y.hentaichan.live",
-        "yaoi-chan.me"
+        "y.hentaichan.live"
       ]
     },
     {
@@ -2135,8 +2033,8 @@
       "category": "tag",
       "label": "Scat",
       "originalLabels": [
-        "scat",
-        "Scat"
+        "Scat",
+        "scat"
       ],
       "sources": [
         "h-chan.me",
@@ -2187,7 +2085,7 @@
     {
       "key": "shooter",
       "category": "tag",
-      "label": "shooter",
+      "label": "Шутер",
       "originalLabels": [
         "shooter"
       ],
@@ -2228,8 +2126,8 @@
       "category": "tag",
       "label": "Tomboy",
       "originalLabels": [
-        "Tomboy",
-        "tomboy"
+        "tomboy",
+        "Tomboy"
       ],
       "sources": [
         "h-chan.me",
@@ -2278,8 +2176,8 @@
       "category": "tag",
       "label": "X-Ray",
       "originalLabels": [
-        "X-Ray",
-        "x-ray"
+        "x-ray",
+        "X-Ray"
       ],
       "sources": [
         "h-chan.me",
@@ -2305,8 +2203,8 @@
       "category": "tag",
       "label": "Алкоголь",
       "originalLabels": [
-        "алкоголь",
-        "Алкоголь"
+        "Алкоголь",
+        "алкоголь"
       ],
       "sources": [
         "h-chan.me",
@@ -2397,8 +2295,8 @@
       "category": "tag",
       "label": "Анилингус",
       "originalLabels": [
-        "Анилингус",
-        "анилингус"
+        "анилингус",
+        "Анилингус"
       ],
       "sources": [
         "h-chan.me",
@@ -2511,16 +2409,15 @@
       "category": "tag",
       "label": "Арт",
       "originalLabels": [
-        "арт",
-        "Арт"
+        "Арт",
+        "арт"
       ],
       "sources": [
         "h-chan.me",
         "hentaichan.live",
         "hentailib.me",
         "manga-chan.me",
-        "y.hentaichan.live",
-        "yaoi-chan.me"
+        "y.hentaichan.live"
       ]
     },
     {
@@ -2586,12 +2483,11 @@
       "category": "tag",
       "label": "Бара",
       "originalLabels": [
-        "бара",
-        "Бара"
+        "Бара",
+        "бара"
       ],
       "sources": [
-        "hentailib.me",
-        "yaoi-chan.me"
+        "hentailib.me"
       ]
     },
     {
@@ -2610,8 +2506,8 @@
       "category": "tag",
       "label": "Без проникновения",
       "originalLabels": [
-        "без проникновения",
-        "Без проникновения"
+        "Без проникновения",
+        "без проникновения"
       ],
       "sources": [
         "h-chan.me",
@@ -2625,8 +2521,8 @@
       "category": "tag",
       "label": "Без текста",
       "originalLabels": [
-        "Без текста",
-        "без текста"
+        "без текста",
+        "Без текста"
       ],
       "sources": [
         "h-chan.me",
@@ -2640,8 +2536,8 @@
       "category": "tag",
       "label": "Без трусиков",
       "originalLabels": [
-        "без трусиков",
-        "Без трусиков"
+        "Без трусиков",
+        "без трусиков"
       ],
       "sources": [
         "h-chan.me",
@@ -2684,8 +2580,8 @@
       "category": "tag",
       "label": "Беременность",
       "originalLabels": [
-        "беременность",
-        "Беременность"
+        "Беременность",
+        "беременность"
       ],
       "sources": [
         "h-chan.me",
@@ -2699,8 +2595,8 @@
       "category": "tag",
       "label": "Бикини",
       "originalLabels": [
-        "бикини",
-        "Бикини"
+        "Бикини",
+        "бикини"
       ],
       "sources": [
         "h-chan.me",
@@ -2754,13 +2650,12 @@
       "category": "tag",
       "label": "Боевые искусства",
       "originalLabels": [
-        "боевые искусства",
-        "Боевые искусства"
+        "Боевые искусства",
+        "боевые искусства"
       ],
       "sources": [
         "manga-chan.me",
-        "mangalib.org",
-        "yaoi-chan.me"
+        "mangalib.org"
       ]
     },
     {
@@ -2957,8 +2852,8 @@
       "category": "tag",
       "label": "В общественном месте",
       "originalLabels": [
-        "в общественном месте",
-        "В общественном месте"
+        "В общественном месте",
+        "в общественном месте"
       ],
       "sources": [
         "h-chan.me",
@@ -2983,8 +2878,8 @@
       "category": "tag",
       "label": "В первый раз",
       "originalLabels": [
-        "В первый раз",
-        "в первый раз"
+        "в первый раз",
+        "В первый раз"
       ],
       "sources": [
         "h-chan.me",
@@ -3048,16 +2943,15 @@
       "category": "tag",
       "label": "Вампиры",
       "originalLabels": [
-        "Вампиры",
-        "вампиры"
+        "вампиры",
+        "Вампиры"
       ],
       "sources": [
         "h-chan.me",
         "hentaichan.live",
         "hentailib.me",
         "manga-chan.me",
-        "y.hentaichan.live",
-        "yaoi-chan.me"
+        "y.hentaichan.live"
       ]
     },
     {
@@ -3071,8 +2965,7 @@
         "h-chan.me",
         "hentaichan.live",
         "manga-chan.me",
-        "y.hentaichan.live",
-        "yaoi-chan.me"
+        "y.hentaichan.live"
       ]
     },
     {
@@ -3203,6 +3096,18 @@
       ]
     },
     {
+      "key": "военное",
+      "category": "tag",
+      "label": "Военное",
+      "originalLabels": [
+        "Война"
+      ],
+      "sources": [
+        "mangalib.org",
+        "v2.shlib.life"
+      ]
+    },
+    {
       "key": "военные",
       "category": "tag",
       "label": "Военные",
@@ -3211,18 +3116,6 @@
       ],
       "sources": [
         "hentailib.me",
-        "mangalib.org",
-        "v2.shlib.life"
-      ]
-    },
-    {
-      "key": "война",
-      "category": "tag",
-      "label": "Война",
-      "originalLabels": [
-        "Война"
-      ],
-      "sources": [
         "mangalib.org",
         "v2.shlib.life"
       ]
@@ -3343,8 +3236,7 @@
         "гарем"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -3477,8 +3369,7 @@
         "гендерная интрига"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -3489,8 +3380,7 @@
         "героическое фэнтези"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -3521,8 +3411,8 @@
       "category": "tag",
       "label": "Гипноз",
       "originalLabels": [
-        "Гипноз",
-        "гипноз"
+        "гипноз",
+        "Гипноз"
       ],
       "sources": [
         "h-chan.me",
@@ -3536,8 +3426,8 @@
       "category": "tag",
       "label": "Глубокий минет",
       "originalLabels": [
-        "Глубокий минет",
-        "глубокий минет"
+        "глубокий минет",
+        "Глубокий минет"
       ],
       "sources": [
         "h-chan.me",
@@ -3616,28 +3506,14 @@
       "category": "tag",
       "label": "групповой_секс",
       "originalLabels": [
-        "групповой секс",
-        "Групповой секс"
+        "Групповой секс",
+        "групповой секс"
       ],
       "sources": [
         "h-chan.me",
         "hentaichan.live",
         "hentailib.me",
-        "y.hentaichan.live",
-        "yaoi-chan.me"
-      ]
-    },
-    {
-      "key": "гуро",
-      "category": "tag",
-      "label": "Гуро",
-      "originalLabels": [
-        "Гуро"
-      ],
-      "sources": [
-        "hentailib.me",
-        "mangalib.org",
-        "v2.shlib.life"
+        "y.hentaichan.live"
       ]
     },
     {
@@ -3735,8 +3611,7 @@
         "детектив"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -3747,8 +3622,7 @@
         "дзёсэй"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -3756,8 +3630,8 @@
       "category": "tag",
       "label": "Дилдо",
       "originalLabels": [
-        "дилдо",
-        "Дилдо"
+        "Дилдо",
+        "дилдо"
       ],
       "sources": [
         "h-chan.me",
@@ -3774,8 +3648,7 @@
         "додзинси"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -3825,8 +3698,7 @@
         "h-chan.me",
         "hentaichan.live",
         "manga-chan.me",
-        "y.hentaichan.live",
-        "yaoi-chan.me"
+        "y.hentaichan.live"
       ]
     },
     {
@@ -3870,8 +3742,8 @@
       "category": "tag",
       "label": "Дыра в стене",
       "originalLabels": [
-        "Дыра в стене",
-        "дыра в стене"
+        "дыра в стене",
+        "Дыра в стене"
       ],
       "sources": [
         "h-chan.me",
@@ -3888,8 +3760,7 @@
         "ёнкома"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -3918,15 +3789,19 @@
     {
       "key": "жестокость",
       "category": "tag",
-      "label": "Жестокость",
+      "label": "Жестокость и кровь",
       "originalLabels": [
+        "Гуро",
         "Жестокость",
-        "жестокость"
+        "жестокость",
+        "Насилие / жестокость"
       ],
       "sources": [
         "h-chan.me",
         "hentaichan.live",
         "hentailib.me",
+        "mangalib.org",
+        "v2.shlib.life",
         "y.hentaichan.live"
       ]
     },
@@ -4044,8 +3919,8 @@
       "category": "tag",
       "label": "Зомби",
       "originalLabels": [
-        "зомби",
-        "Зомби"
+        "Зомби",
+        "зомби"
       ],
       "sources": [
         "h-chan.me",
@@ -4090,8 +3965,7 @@
         "игра"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -4190,8 +4064,8 @@
       "category": "tag",
       "label": "Инопланетяне",
       "originalLabels": [
-        "Инопланетяне",
-        "инопланетяне"
+        "инопланетяне",
+        "Инопланетяне"
       ],
       "sources": [
         "h-chan.me",
@@ -4225,8 +4099,7 @@
         "hentailib.me",
         "manga-chan.me",
         "v2.shlib.life",
-        "y.hentaichan.live",
-        "yaoi-chan.me"
+        "y.hentaichan.live"
       ]
     },
     {
@@ -4248,8 +4121,7 @@
         "искусство"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -4280,15 +4152,14 @@
       ]
     },
     {
-      "key": "история",
+      "key": "историческое",
       "category": "tag",
-      "label": "История",
+      "label": "Историческое",
       "originalLabels": [
         "история"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -4362,8 +4233,7 @@
         "киберпанк"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -4421,11 +4291,14 @@
       "category": "tag",
       "label": "Комедия",
       "originalLabels": [
-        "комедия"
+        "комедия",
+        "юмор"
       ],
       "sources": [
+        "h-chan.me",
+        "hentaichan.live",
         "manga-chan.me",
-        "yaoi-chan.me"
+        "y.hentaichan.live"
       ]
     },
     {
@@ -4473,8 +4346,8 @@
       "category": "tag",
       "label": "Кремпай",
       "originalLabels": [
-        "Кремпай",
-        "кремпай"
+        "кремпай",
+        "Кремпай"
       ],
       "sources": [
         "h-chan.me",
@@ -4549,8 +4422,8 @@
       "category": "tag",
       "label": "Куннилингус",
       "originalLabels": [
-        "Куннилингус",
-        "куннилингус"
+        "куннилингус",
+        "Куннилингус"
       ],
       "sources": [
         "h-chan.me",
@@ -4564,8 +4437,8 @@
       "category": "tag",
       "label": "Купальники",
       "originalLabels": [
-        "Купальники",
-        "купальники"
+        "купальники",
+        "Купальники"
       ],
       "sources": [
         "h-chan.me",
@@ -4632,8 +4505,7 @@
         "литРПГ"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -4696,8 +4568,8 @@
       "category": "tag",
       "label": "Мастурбация",
       "originalLabels": [
-        "мастурбация",
-        "Мастурбация"
+        "Мастурбация",
+        "мастурбация"
       ],
       "sources": [
         "h-chan.me",
@@ -4751,8 +4623,7 @@
         "махо-сёдзё"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -4807,8 +4678,8 @@
       "category": "tag",
       "label": "Мерзкий дядька",
       "originalLabels": [
-        "мерзкий дядька",
-        "Мерзкий дядька"
+        "Мерзкий дядька",
+        "мерзкий дядька"
       ],
       "sources": [
         "h-chan.me",
@@ -4838,8 +4709,7 @@
         "меха"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -4874,8 +4744,7 @@
         "мистика"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -5009,8 +4878,7 @@
       ],
       "sources": [
         "hentailib.me",
-        "v2.shlib.life",
-        "yaoi-chan.me"
+        "v2.shlib.life"
       ]
     },
     {
@@ -5047,8 +4915,7 @@
         "музыка"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -5082,8 +4949,8 @@
       "category": "tag",
       "label": "На природе",
       "originalLabels": [
-        "На природе",
-        "на природе"
+        "на природе",
+        "На природе"
       ],
       "sources": [
         "h-chan.me",
@@ -5097,8 +4964,8 @@
       "category": "tag",
       "label": "Наблюдение",
       "originalLabels": [
-        "Наблюдение",
-        "наблюдение"
+        "наблюдение",
+        "Наблюдение"
       ],
       "sources": [
         "h-chan.me",
@@ -5154,18 +5021,6 @@
       ]
     },
     {
-      "key": "насилие жестокость",
-      "category": "tag",
-      "label": "Насилие / жестокость",
-      "originalLabels": [
-        "Насилие / жестокость"
-      ],
-      "sources": [
-        "mangalib.org",
-        "v2.shlib.life"
-      ]
-    },
-    {
       "key": "научная фантастика",
       "category": "tag",
       "label": "Научная фантастика",
@@ -5173,8 +5028,7 @@
         "научная фантастика"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -5347,8 +5201,8 @@
       "category": "tag",
       "label": "Обмен телами",
       "originalLabels": [
-        "Обмен телами",
-        "обмен телами"
+        "обмен телами",
+        "Обмен телами"
       ],
       "sources": [
         "h-chan.me",
@@ -5428,8 +5282,8 @@
       "category": "tag",
       "label": "Огромная грудь",
       "originalLabels": [
-        "Огромная грудь",
-        "огромная грудь"
+        "огромная грудь",
+        "Огромная грудь"
       ],
       "sources": [
         "h-chan.me",
@@ -5443,8 +5297,8 @@
       "category": "tag",
       "label": "Огромный член",
       "originalLabels": [
-        "огромный член",
-        "Огромный член"
+        "Огромный член",
+        "огромный член"
       ],
       "sources": [
         "h-chan.me",
@@ -5474,8 +5328,7 @@
         "омегаверс"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -5602,8 +5455,8 @@
       "category": "tag",
       "label": "Парень пассив",
       "originalLabels": [
-        "Парень пассив",
-        "парень пассив"
+        "парень пассив",
+        "Парень пассив"
       ],
       "sources": [
         "h-chan.me",
@@ -5629,15 +5482,14 @@
       "category": "tag",
       "label": "Переодевание",
       "originalLabels": [
-        "Переодевание",
-        "переодевание"
+        "переодевание",
+        "Переодевание"
       ],
       "sources": [
         "h-chan.me",
         "hentaichan.live",
         "hentailib.me",
-        "y.hentaichan.live",
-        "yaoi-chan.me"
+        "y.hentaichan.live"
       ]
     },
     {
@@ -5694,8 +5546,8 @@
       "category": "tag",
       "label": "Пляж",
       "originalLabels": [
-        "пляж",
-        "Пляж"
+        "Пляж",
+        "пляж"
       ],
       "sources": [
         "h-chan.me",
@@ -5712,8 +5564,7 @@
         "повседневность"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -5732,8 +5583,8 @@
       "category": "tag",
       "label": "Подглядывание",
       "originalLabels": [
-        "подглядывание",
-        "Подглядывание"
+        "Подглядывание",
+        "подглядывание"
       ],
       "sources": [
         "h-chan.me",
@@ -5838,8 +5689,7 @@
         "постапокалиптика"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -5913,8 +5763,7 @@
         "приключения"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -5922,8 +5771,8 @@
       "category": "tag",
       "label": "Принуждение",
       "originalLabels": [
-        "Принуждение",
-        "принуждение"
+        "принуждение",
+        "Принуждение"
       ],
       "sources": [
         "h-chan.me",
@@ -5949,8 +5798,8 @@
       "category": "tag",
       "label": "Прозрачная одежда",
       "originalLabels": [
-        "прозрачная одежда",
-        "Прозрачная одежда"
+        "Прозрачная одежда",
+        "прозрачная одежда"
       ],
       "sources": [
         "h-chan.me",
@@ -6034,15 +5883,14 @@
       ]
     },
     {
-      "key": "психология",
+      "key": "психологическое",
       "category": "tag",
-      "label": "Психология",
+      "label": "Психологическое",
       "originalLabels": [
         "психология"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -6238,8 +6086,7 @@
         "h-chan.me",
         "hentaichan.live",
         "manga-chan.me",
-        "y.hentaichan.live",
-        "yaoi-chan.me"
+        "y.hentaichan.live"
       ]
     },
     {
@@ -6307,8 +6154,7 @@
         "самурайский боевик"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -6319,8 +6165,7 @@
         "сборник"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -6334,8 +6179,7 @@
         "h-chan.me",
         "hentaichan.live",
         "manga-chan.me",
-        "y.hentaichan.live",
-        "yaoi-chan.me"
+        "y.hentaichan.live"
       ]
     },
     {
@@ -6359,8 +6203,7 @@
         "сёдзё"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -6371,8 +6214,7 @@
         "сёдзё-ай"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -6409,8 +6251,7 @@
         "сёнэн"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -6421,8 +6262,7 @@
         "сёнэн-ай"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -6443,15 +6283,14 @@
       "category": "tag",
       "label": "сетакон",
       "originalLabels": [
-        "Сетакон",
-        "сетакон"
+        "сетакон",
+        "Сетакон"
       ],
       "sources": [
         "h-chan.me",
         "hentaichan.live",
         "hentailib.me",
-        "y.hentaichan.live",
-        "yaoi-chan.me"
+        "y.hentaichan.live"
       ]
     },
     {
@@ -6492,13 +6331,12 @@
     {
       "key": "сказка",
       "category": "tag",
-      "label": "сказка",
+      "label": "Сказка",
       "originalLabels": [
         "сказка"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -6570,8 +6408,7 @@
         "спорт"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -6579,8 +6416,8 @@
       "category": "tag",
       "label": "Спортивная форма",
       "originalLabels": [
-        "Спортивная форма",
-        "спортивная форма"
+        "спортивная форма",
+        "Спортивная форма"
       ],
       "sources": [
         "h-chan.me",
@@ -6710,8 +6547,8 @@
       "category": "tag",
       "label": "Супергерои",
       "originalLabels": [
-        "Супергерои",
-        "супергерои"
+        "супергерои",
+        "Супергерои"
       ],
       "sources": [
         "h-chan.me",
@@ -6719,8 +6556,7 @@
         "manga-chan.me",
         "mangalib.org",
         "v2.shlib.life",
-        "y.hentaichan.live",
-        "yaoi-chan.me"
+        "y.hentaichan.live"
       ]
     },
     {
@@ -6731,8 +6567,7 @@
         "сэйнэн"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -6774,8 +6609,8 @@
       "category": "tag",
       "label": "Темнокожие",
       "originalLabels": [
-        "Темнокожие",
-        "темнокожие"
+        "темнокожие",
+        "Темнокожие"
       ],
       "sources": [
         "h-chan.me",
@@ -6796,8 +6631,7 @@
         "h-chan.me",
         "hentaichan.live",
         "hentailib.me",
-        "y.hentaichan.live",
-        "yaoi-chan.me"
+        "y.hentaichan.live"
       ]
     },
     {
@@ -6818,8 +6652,8 @@
       "category": "tag",
       "label": "Толстушки",
       "originalLabels": [
-        "толстушки",
-        "Толстушки"
+        "Толстушки",
+        "толстушки"
       ],
       "sources": [
         "h-chan.me",
@@ -6836,8 +6670,7 @@
         "трагедия"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -6889,8 +6722,7 @@
         "триллер"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -6915,8 +6747,7 @@
         "h-chan.me",
         "hentaichan.live",
         "manga-chan.me",
-        "y.hentaichan.live",
-        "yaoi-chan.me"
+        "y.hentaichan.live"
       ]
     },
     {
@@ -6935,13 +6766,16 @@
       "category": "tag",
       "label": "Ужасы",
       "originalLabels": [
+        "Ужасы",
         "ужасы",
-        "Ужасы"
+        "хоррор"
       ],
       "sources": [
+        "h-chan.me",
+        "hentaichan.live",
         "hentailib.me",
         "manga-chan.me",
-        "yaoi-chan.me"
+        "y.hentaichan.live"
       ]
     },
     {
@@ -7058,8 +6892,7 @@
         "h-chan.me",
         "hentaichan.live",
         "manga-chan.me",
-        "y.hentaichan.live",
-        "yaoi-chan.me"
+        "y.hentaichan.live"
       ]
     },
     {
@@ -7172,8 +7005,7 @@
         "hentaichan.live",
         "hentailib.me",
         "manga-chan.me",
-        "y.hentaichan.live",
-        "yaoi-chan.me"
+        "y.hentaichan.live"
       ]
     },
     {
@@ -7181,8 +7013,8 @@
       "category": "tag",
       "label": "Футанари",
       "originalLabels": [
-        "Футанари",
-        "футанари"
+        "футанари",
+        "Футанари"
       ],
       "sources": [
         "h-chan.me",
@@ -7217,8 +7049,7 @@
         "h-chan.me",
         "hentaichan.live",
         "manga-chan.me",
-        "y.hentaichan.live",
-        "yaoi-chan.me"
+        "y.hentaichan.live"
       ]
     },
     {
@@ -7256,19 +7087,6 @@
       "sources": [
         "mangalib.org",
         "v2.shlib.life"
-      ]
-    },
-    {
-      "key": "хоррор",
-      "category": "tag",
-      "label": "хоррор",
-      "originalLabels": [
-        "хоррор"
-      ],
-      "sources": [
-        "h-chan.me",
-        "hentaichan.live",
-        "y.hentaichan.live"
       ]
     },
     {
@@ -7324,8 +7142,8 @@
       "category": "tag",
       "label": "Чикан",
       "originalLabels": [
-        "Чикан",
-        "чикан"
+        "чикан",
+        "Чикан"
       ],
       "sources": [
         "h-chan.me",
@@ -7393,8 +7211,7 @@
         "школа"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -7517,7 +7334,7 @@
     {
       "key": "экшен",
       "category": "tag",
-      "label": "Экшен",
+      "label": "Экшн",
       "originalLabels": [
         "action",
         "боевик"
@@ -7526,8 +7343,7 @@
         "h-chan.me",
         "hentaichan.live",
         "manga-chan.me",
-        "y.hentaichan.live",
-        "yaoi-chan.me"
+        "y.hentaichan.live"
       ]
     },
     {
@@ -7567,8 +7383,7 @@
         "эротика"
       ],
       "sources": [
-        "manga-chan.me",
-        "yaoi-chan.me"
+        "manga-chan.me"
       ]
     },
     {
@@ -7582,20 +7397,6 @@
         "h-chan.me",
         "hentaichan.live",
         "y.hentaichan.live"
-      ]
-    },
-    {
-      "key": "юмор",
-      "category": "tag",
-      "label": "юмор",
-      "originalLabels": [
-        "юмор"
-      ],
-      "sources": [
-        "h-chan.me",
-        "hentaichan.live",
-        "y.hentaichan.live",
-        "yaoi-chan.me"
       ]
     },
     {
@@ -7620,8 +7421,7 @@
         "h-chan.me",
         "hentaichan.live",
         "manga-chan.me",
-        "y.hentaichan.live",
-        "yaoi-chan.me"
+        "y.hentaichan.live"
       ]
     },
     {
@@ -7663,8 +7463,7 @@
       "sources": [
         "h-chan.me",
         "hentaichan.live",
-        "y.hentaichan.live",
-        "yaoi-chan.me"
+        "y.hentaichan.live"
       ]
     },
     {
