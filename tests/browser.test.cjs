@@ -564,11 +564,11 @@ async function main() {
   await cinema.locator('.mv-player-touch-surface').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   const touchSession=await ownerContext.newCDPSession(owner);
   await touchSession.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
-  const swipe=async(zone,dx,dy)=>{
+  const touchPoint=async zone=>{
     const surface=cinema.locator('.mv-player-touch-surface');
     await surface.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     await settledBox(surface);
-    const {x,y}=await cinema.locator('.mv-player-touch-surface').evaluate((el,zone)=>{
+    return surface.evaluate((el,zone)=>{
       // Panels opened by earlier gestures can scroll the page, leaving the video under the
       // phone dock, so re-centre it and search only its visible part before every gesture.
       const rect=el.getBoundingClientRect(),x=rect.x+rect.width*zone,top=Math.max(rect.y,0),bottom=Math.min(rect.bottom,innerHeight);
@@ -576,6 +576,9 @@ async function main() {
       const cover=document.elementFromPoint(x,top+(bottom-top)/2);
       throw Error('No unobstructed video point for the touch gesture; covered by '+(cover?cover.tagName+'.'+[...cover.classList].join('.'):'nothing')+', video '+Math.round(rect.y)+'..'+Math.round(rect.bottom)+' of '+innerHeight);
     },zone);
+  };
+  const swipe=async(zone,dx,dy)=>{
+    const {x,y}=await touchPoint(zone);
     await touchSession.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
     await owner.evaluate(()=>new Promise(requestAnimationFrame));
     const original=await cinema.locator('video').evaluate(v=>v.currentTime);
@@ -606,14 +609,23 @@ async function main() {
   await swipe(.5,0,90);
   await playerSettings.waitFor();
   await closeSettings();
-  // Keep the two-second fixture alive while CDP round trips exercise tap toggles.
-  // A slow runner may otherwise finish playback before the next assertion polls.
-  await cinema.locator('video').evaluate(v=>{v.loop=true;v.currentTime=0;window.tapTrace=[];for(const type of ['pointerdown','pointerup','click','play','pause','ended'])v.addEventListener(type,e=>{if(window.tapTrace.length<30)window.tapTrace.push({type:e.type,pointer:e.pointerType,paused:v.paused,time:v.currentTime,coarse:matchMedia('(any-pointer:coarse)').matches});});});
-  await swipe(.5,0,0);
-  await owner.waitForFunction(()=>document.querySelector('video').paused===false).catch(async error=>{console.error('Touch event trace',await owner.evaluate(()=>window.tapTrace));await cinema.screenshot({path:path.join(PROJECT,'test-output','player-touch-failure.png')});throw error;});
-  await swipe(.5,0,0);
-  await owner.waitForFunction(()=>document.querySelector('video').paused===true);
-  await cinema.locator('video').evaluate(v=>v.loop=false);
+  // Single taps have no move events; keep the two-second clip alive and
+  // observe the active player video rather than any episode preview.
+  const touchVideo=await cinema.locator('.mv-player-touch-surface').elementHandle();
+  await touchVideo.evaluate(v=>{v.pause();v.loop=true;v.currentTime=0;});
+  const expectTap=async paused=>{
+    const {x,y}=await touchPoint(.5);
+    await owner.touchscreen.tap(x,y);
+    await owner.waitForFunction(({video,paused})=>video.paused===paused,{video:touchVideo,paused})
+      .catch(async error=>{
+        console.error('Touch playback state',await touchVideo.evaluate((v,expectedPaused)=>({expectedPaused,paused:v.paused,time:v.currentTime,connected:v.isConnected}),paused));
+        throw error;
+      });
+  };
+  await expectTap(false);
+  await expectTap(true);
+  await touchVideo.evaluate(v=>{v.loop=false;});
+  await touchVideo.dispose();
   await touchSession.send('Emulation.setTouchEmulationEnabled',{enabled:false});
 
   const output=path.join(PROJECT,'test-output');await fs.mkdir(output,{recursive:true});
