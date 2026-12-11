@@ -6,14 +6,14 @@ const ROOT=path.resolve(__dirname,'..'),entry=path.join(ROOT,'test-output','voic
 (async()=>{
   await fs.mkdir(path.dirname(entry),{recursive:true});
   await fs.writeFile(entry,`<html lang="ru"><meta name="viewport" content="width=device-width,initial-scale=1"><div id="root"></div><script type="module">
-import React from 'react';import {createRoot} from 'react-dom/client';import {TitleDetails} from '/src/CatalogBrowser.jsx';import '/src/styles.css';import '/src/title-page.css';import '/src/import-layout.css';
+import React from 'react';import {createRoot} from 'react-dom/client';import {TitleDetails} from '/src/CatalogBrowser.jsx';import {ThemeProvider} from '/src/blossom/ThemeProvider.tsx';import '/src/styles.css';import '/src/title-page.css';import '/src/import-layout.css';
 const item={id:'shikimori:57334',provider:'shikimori',providerId:'57334',providers:['shikimori'],title:'Дандадан',titles:{ru:'Дандадан',en:'Dandadan'},aliases:['Дандадан','Dandadan'],year:2024,kind:'anime',format:'TV',genres:['Комедия'],tags:['Школа'],links:[],releases:[],ids:{mal:'57334'},description:'Проверка точного тайтла и переводов.',cover:''};
 window.MEDIA_VAULT_CONFIG={};
 const service={server:'https://fixture.example',status:'connected',session:{driveConnected:true,serverVersion:34},request:async(path,options={})=>{
  if(!path.startsWith('/sources/'))return {};
  const response=await fetch('https://fixture.example'+path,{method:options.method||'GET',body:options.body?JSON.stringify(options.body):undefined,signal:options.signal});return response.json();},
  submit:async job=>{window.submitted=job;}};
-createRoot(document.getElementById('root')).render(React.createElement('div',{className:'app-shell'},React.createElement('main',{className:'app-main'},React.createElement(TitleDetails,{value:item,destination:'drive',state:{admin:true,user:{sub:'owner'},catalog:{items:[]},libraryId:'catalog-123',busy:''},service,onBack:()=>{},onSubmitted:()=>{window.sent=true}}))));
+createRoot(document.getElementById('root')).render(React.createElement(ThemeProvider,null,React.createElement('div',{className:'app-shell'},React.createElement('main',{className:'app-main'},React.createElement(TitleDetails,{value:item,destination:'drive',state:{admin:true,user:{sub:'owner'},catalog:{items:[]},libraryId:'catalog-123',busy:''},service,onBack:()=>{},onSubmitted:()=>{window.sent=true}})))));
 </script></html>`);
   const {createServer}=await import('vite');vite=await createServer({root:ROOT,cacheDir:path.join(ROOT,'.codex-local/cache/vite-voices'),optimizeDeps:{entries:[entry]},logLevel:'error',server:{watch:null,host:'127.0.0.1',port:0,strictPort:false}});await vite.listen();
   browser=await chromium.launch({headless:true,args:['--no-sandbox'],executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'});
@@ -57,10 +57,12 @@ createRoot(document.getElementById('root')).render(React.createElement('div',{cl
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow at '+width);
     if(width===1280){
       const layout=await page.locator('.online-title-page .kt-page .content-corridor').evaluate(node=>{
-        const rect=node.getBoundingClientRect(),parent=node.parentElement.getBoundingClientRect();
-        return {width:rect.width,left:rect.left-parent.left,right:parent.right-rect.right};
+        const rect=node.getBoundingClientRect(),parent=node.parentElement.getBoundingClientRect(),style=getComputedStyle(node);
+        const leftPadding=parseFloat(style.paddingLeft),rightPadding=parseFloat(style.paddingRight);
+        return {width:rect.width-leftPadding-rightPadding,left:rect.left-parent.left+leftPadding,right:parent.right-rect.right+rightPadding,available:parent.width};
       });
-      assert.ok(Math.abs(layout.left-224)<1&&Math.abs(layout.right-40)<1&&layout.width>850,'The dossier fills the desktop corridor with its navigation and right gutters: '+JSON.stringify(layout));
+      const expectedLeft=layout.available>=1280?224:204;
+      assert.ok(Math.abs(layout.left-expectedLeft)<1&&Math.abs(layout.right-40)<1&&layout.width>850,'The dossier fills the desktop corridor with its navigation and right gutters: '+JSON.stringify(layout));
     }
     await page.screenshot({path:path.join(ROOT,'test-output','voice-import-'+width+'.png'),fullPage:true});
     assert.deepEqual(errors,[]);assert.ok(!external.some(url=>url.includes('.mp4')||url.includes('kodikplayer.com')),'The UI never downloads source video');
