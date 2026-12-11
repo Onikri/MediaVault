@@ -11,7 +11,7 @@
  color:var(--color-petal,#f0e8e5);
  scroll-margin-top:calc(var(--header-height,72px) + 12px)
 }
-/* The preview and reading surface paint within the scrolling SVG aperture. */
+/* The preview and reading surface fill the reader column. */
 .manga-desk-reader{position:relative;min-width:0;height:var(--desk-height)}
 .manga-desk-reader>.inline-error{position:absolute;z-index:6;left:14px;right:14px;top:14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--color-canvas,#0c0c0f) 92%,transparent);backdrop-filter:blur(18px);box-shadow:0 10px 40px #0007}
 .manga-desk-reader>.inline-error p{flex:1 1 220px;margin:0}

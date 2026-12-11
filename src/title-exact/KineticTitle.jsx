@@ -61,7 +61,7 @@ function HeroGlow({className, color}) {
 export default function KineticTitle({
   sections, isNoir = false, morphEnabled: morphAllowed = true,
   backdrop, nativeName, poster, posterTop, posterAge, posterKicker, posterTitle, sourceLabel, sourceDetail,
-  kindLabel, seasonLabel, originalName, name, score, scoreSource, status, runtimeLabel, genres = [],
+  kindLabel, seasonLabel, seasonHref, originalName, name, score, scoreSource, status, statusHref, runtimeLabel, genres = [], genreHref,
   description, cta, onTrailers, bookmark, share, onDownload, extraActions,
   episodes, ratings = [], facts = [], rating, onBack, backLabel, backId,
 }) {
@@ -195,30 +195,35 @@ export default function KineticTitle({
           background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
           background-size: 16px 16px;
         }
+        .kt-corridor-frame {
+          /* The title also lives in the narrower library shell. Use the
+             available width rather than the browser window for its gutters. */
+          container: title-corridor / inline-size;
+        }
         .content-corridor {
           width: 100%;
           padding-left: 1rem;
           padding-right: 1rem;
         }
-        @media (min-width: 640px) {
+        @container title-corridor (min-width: 640px) {
           .content-corridor {
             padding-left: 2rem;
             padding-right: 2rem;
           }
         }
-        @media (min-width: 768px) {
+        @container title-corridor (min-width: 768px) {
           .content-corridor {
             padding-left: 164px;
             padding-right: 2rem;
           }
         }
-        @media (min-width: 1024px) {
+        @container title-corridor (min-width: 1024px) {
           .content-corridor {
             padding-left: 204px;
             padding-right: 2.5rem;
           }
         }
-        @media (min-width: 1280px) {
+        @container title-corridor (min-width: 1280px) {
           .content-corridor {
             width: auto;
             max-width: 1320px;
@@ -323,7 +328,7 @@ export default function KineticTitle({
                   <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shadow-[0_0_10px_#e11d48]" />
                   {kindLabel}
                 </span>
-                {seasonLabel && <><span className="h-[1px] w-7 bg-white/20 origin-left" /><span>{seasonLabel}</span></>}
+                {seasonLabel && <><span className="h-[1px] w-7 bg-white/20 origin-left" />{seasonHref?<a href={seasonHref} className="hover:text-white hover:underline">{seasonLabel}</a>:<span>{seasonLabel}</span>}</>}
                 {originalName && <><span className="hidden sm:inline text-white/25">·</span>
                   <span className="hidden sm:inline normal-case tracking-[0.04em] text-zinc-400 font-normal" translate="no">{originalName}</span></>}
               </div>
@@ -354,11 +359,18 @@ export default function KineticTitle({
                   </span>
                   <span className="h-3.5 w-[1px] bg-white/15" />
                 </>}
-                {status && <><span className="text-zinc-200">{status}</span><span className="h-3.5 w-[1px] bg-white/15" /></>}
+                {status && <>{statusHref?<a className="anime-status text-zinc-200 hover:text-white hover:underline" href={statusHref}>{status}</a>:<span className="text-zinc-200">{status}</span>}<span className="h-3.5 w-[1px] bg-white/15" /></>}
                 {runtimeLabel && <span className="tabular-nums text-zinc-300">{runtimeLabel}</span>}
-                {genres.length > 0 && <><span className="h-3.5 w-[1px] bg-white/15 hidden sm:inline-block" />
-                  <span className="text-zinc-400 hidden sm:inline">{genres.slice(0, 3).join(' · ')}</span></>}
+                {genres.length > 0 && (genreHref ? <span className="flex flex-wrap gap-x-2 text-zinc-400">
+                  {genres.slice(0, 3).map(genre=><a key={genre} href={genreHref(genre)} className="hover:text-white hover:underline">{genre}</a>)}
+                </span> : <><span className="h-3.5 w-[1px] bg-white/15 hidden sm:inline-block" />
+                  <span className="text-zinc-400 hidden sm:inline">{genres.slice(0, 3).join(' · ')}</span></>)}
               </div>
+
+              {facts.some(([label, value]) => label === 'Студия' && Array.isArray(value) && value.length > 0) &&
+                <div className="kt-fact flex flex-wrap gap-x-3 text-[13px] text-zinc-400 lg:hidden">
+                  {facts.find(([label]) => label === 'Студия')[1]}
+                </div>}
 
               <div className="max-w-xl space-y-2"
                 style={{ opacity: heroLoaded ? 1 : 0, transform: heroLoaded ? 'translate3d(0,0,0)' : 'translate3d(0,18px,0)', transition: 'all 850ms cubic-bezier(0.16, 1, 0.3, 1) 420ms' }}>
@@ -510,8 +522,10 @@ export default function KineticTitle({
           </div>
         </div>
 
-        <div className="content-corridor relative z-10 pt-14 pb-36 space-y-28">
-          {sectionViews}
+        <div className="kt-corridor-frame relative z-10">
+          <div className="content-corridor pt-14 pb-36 space-y-28">
+            {sectionViews}
+          </div>
         </div>
       </main>
 

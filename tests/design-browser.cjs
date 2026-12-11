@@ -43,7 +43,7 @@ let vite,browser;
  const hero=page.locator('.kt-hero');
  const startFromShowcase=async()=>{
   await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
-  await hero.getByRole('button',{name:'Смотреть',exact:true}).click();
+  await hero.getByRole('button',{name:'Смотреть',exact:true}).press('Enter');
  };
  await hero.getByText('Фуга Ямасиро',{exact:true}).waitFor();
  await startFromShowcase();
@@ -64,14 +64,14 @@ let vite,browser;
  await page.waitForFunction(()=>Object.keys(localStorage).some(k=>k.startsWith('mediavault_progress_v2:')&&k.includes('user-a')));
  await page.locator('#switchUser').click();await startFromShowcase();await page.locator('.mv-player').scrollIntoViewIfNeeded();
  await page.waitForFunction(()=>document.querySelector('.mv-player video')?.readyState>=2);assert.ok(await page.locator('video').evaluate(v=>v.currentTime<1),'Another user starts with their own playback position');
- await page.locator('#switchUser').click();await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await hero.getByRole('button',{name:/Продолжить ·/}).click();await page.waitForFunction(()=>document.querySelector('.mv-player video')?.currentTime>=18);
+ await page.locator('#switchUser').click();await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await hero.getByRole('button',{name:/Продолжить ·/}).press('Enter');await page.waitForFunction(()=>document.querySelector('.mv-player video')?.currentTime>=18);
  const trailers=page.locator('.title-trailers');
  await trailers.getByRole('button',{name:/Тизер/}).click();await page.waitForFunction(()=>document.querySelector('.title-trailers video')?.readyState>=2);
  assert.equal(await trailers.locator('.mv-player').count(),1);assert.equal(await trailers.locator('iframe').count(),0,'Catalogue trailers use the same native React player');
  await trailers.getByRole('button',{name:'Закрыть трейлер'}).click();
  await trailers.locator('.mv-player').waitFor({state:'detached'});
  await page.waitForFunction(()=>!document.body.hasAttribute('data-scroll-locked'));
- for(const width of [320,390,768,1280,1600]){await page.setViewportSize({width,height:1000});await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));const fits=await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);if(!fits){console.error('OVERFLOW',JSON.stringify(await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(n=>n.getBoundingClientRect().right>innerWidth+1&&getComputedStyle(n).position!=='fixed').slice(0,20).map(n=>({tag:n.tagName,class:n.className,width:n.getBoundingClientRect().width,right:n.getBoundingClientRect().right})))));await page.screenshot({path:path.join(dir,'design-overflow-'+width+'.png'),fullPage:true});}assert.ok(fits,'Title fits '+width);const screen=await page.locator('.title-playback .mv-player-screen').boundingBox();assert.ok(Math.abs(screen.width/screen.height-16/9)<.02,'Inline screen keeps its aspect ratio at '+width);assert.ok(screen.x>=0&&screen.x+screen.width<=width+1,'The player stays inside the page at '+width);await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await page.screenshot({path:path.join(dir,'design-title-'+width+'.png'),fullPage:false});}
+ for(const width of [320,390,768,1280,1600]){await page.setViewportSize({width,height:1000});await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));const fits=await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);if(!fits){console.error('OVERFLOW',JSON.stringify(await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(n=>n.getBoundingClientRect().right>innerWidth+1&&getComputedStyle(n).position!=='fixed').slice(0,20).map(n=>({tag:n.tagName,class:n.className,width:n.getBoundingClientRect().width,right:n.getBoundingClientRect().right})))));await page.screenshot({path:path.join(dir,'design-overflow-'+width+'.png'),fullPage:true});}assert.ok(fits,'Title fits '+width);const screen=await page.locator('.title-playback .mv-player-screen').boundingBox();assert.ok(Math.abs(screen.width/screen.height-16/9)<.02,'Inline screen keeps its aspect ratio at '+width);assert.ok(screen.x>=0&&screen.x+screen.width<=width+1,'The player stays inside the page at '+width+': '+JSON.stringify(screen));await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await page.screenshot({path:path.join(dir,'design-title-'+width+'.png'),fullPage:false});}
  await page.setViewportSize({width:390,height:1000});await page.locator('.title-playback .mv-player').scrollIntoViewIfNeeded();await page.getByRole('button',{name:'Настройки плеера',exact:true}).click();await page.getByRole('dialog',{name:'Настройки просмотра'}).locator('.mvx-row').filter({hasText:/^Субтитры/}).click();await page.getByRole('dialog',{name:'Настройки просмотра'}).getByRole('radiogroup',{name:'Субтитры',exact:true}).waitFor();await page.keyboard.press('Escape');
  assert.deepEqual(errors,[]);console.log('PASS design: native episode previews, per-user resume, Russian crew, native catalogue trailers and 320–1600px layouts');
  await context.close();
