@@ -527,6 +527,8 @@ async function main() {
   // so measure with the player scrolled fully open and compare playing with paused frames.
   const settledBox=async locator=>{let last=null;for(let i=0;i<40;i++){const box=await locator.boundingBox();if(last&&Math.abs(box.width-last.width)<.1&&Math.abs(box.height-last.height)<.1)return box;last=box;await owner.waitForTimeout(100);}return last;};
   await cinema.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+  // The short fixture must not end while responsive playback geometry settles.
+  await cinema.locator('video').evaluate(video=>{video.loop=true;video.pause();video.currentTime=0;});
   await cinema.getByRole('button',{name:'Воспроизвести',exact:true}).click();
   await owner.waitForFunction(()=>document.querySelector('video').paused===false);
   const picturePlaying=await settledBox(cinema.locator('.mv-player-screen'));
@@ -534,6 +536,7 @@ async function main() {
   const picturePaused=await settledBox(cinema.locator('.mv-player-screen'));
   assert.ok(Math.abs(picturePlaying.height-picturePaused.height)<=1,'Pause/play preserves picture size within one CSS pixel');
   await cinema.focus();await owner.keyboard.press('k');await owner.waitForFunction(()=>document.querySelector('video').paused===false);await owner.keyboard.press('k');await owner.waitForFunction(()=>document.querySelector('video').paused===true);
+  await cinema.locator('video').evaluate(video=>{video.loop=false;});
   await cinema.getByRole('button',{name:'Настройки плеера',exact:true}).click();
   await settingsRow('Улучшение').click();
   await playerSettings.getByRole('radio',{name:/^Anime4K, WebGL/}).click();
