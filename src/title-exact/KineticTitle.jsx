@@ -133,6 +133,24 @@ export default function KineticTitle({
   const heroTitleBlur = heroRatio > 0.08 ? Math.min(10, (heroRatio - 0.08) * 16) : 0;
   const watchId = sections[0]?.id;
   const shownRating = hoverRating || rating?.value || 0;
+  const ratingMeter = rating && (
+    <div className="pt-5 border-t border-white/[0.08] space-y-2.5">
+      <div className="flex items-center justify-between text-[11px]">
+        <span className="uppercase tracking-[0.18em] text-zinc-500">Твоя оценка</span>
+        <span className="font-mono font-semibold tabular-nums text-white">{shownRating || '—'}<span className="text-zinc-500">/10</span></span>
+      </div>
+      <div className="grid grid-cols-10 gap-1" role="group" aria-label="Оценить произведение" onMouseLeave={() => setHoverRating(0)}>
+        {Array.from({ length: 10 }).map((_, i) => {
+          const val = i + 1, isFilled = val <= shownRating;
+          return <button key={val} type="button" aria-label={'Оценка ' + val} aria-pressed={rating.value === val} disabled={rating.disabled}
+            onMouseEnter={() => setHoverRating(val)} onClick={() => rating.onRate(val)} className="group flex flex-col items-center gap-1.5 py-1">
+            <span className={`text-[10px] font-mono tabular-nums transition-colors ${val === shownRating ? 'text-white font-bold' : isFilled ? 'text-zinc-300' : 'text-zinc-600 group-hover:text-zinc-300'}`}>{val}</span>
+            <span className={`h-[2px] w-full rounded-full transition-all ${isFilled ? (isNoir ? 'bg-white' : 'bg-rose-500 shadow-[0_0_8px_rgba(225,29,72,0.7)]') : 'bg-white/10 group-hover:bg-white/30'}`} />
+          </button>;
+        })}
+      </div>
+    </div>
+  );
   const sectionViews = useMemo(() => sections.map((section, index) => (
     <KineticSectionBlock key={section.id} id={section.id} sectionIndex={index} enabled={morphEnabled && !section.still} isNoir={isNoir}>
       {section.id === watchId ? <div id="title-watch-anchor" className="kt-watch">{section.node}</div> : section.node}
@@ -243,7 +261,7 @@ export default function KineticTitle({
       <div ref={heroRef} inert={heroCovered} data-covered={heroCovered||undefined}
         onMouseMove={event=>updateHeroPointer({x:event.clientX,y:event.clientY})} onMouseLeave={()=>updateHeroPointer(null)}
         className="kt-hero sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-end z-0">
-        <div className="absolute inset-0 will-change-transform transition-[filter] duration-200"
+        <div className="kt-hero-backdrop absolute inset-0 will-change-transform transition-[filter] duration-200"
           style={{
             transform: `scale(${(1.01 + heroRatio * 0.09).toFixed(3)}) translate3d(calc(var(--hero-pointer-x, 0) * -10px), calc(var(--hero-pointer-y, 0) * -7px), 0)`,
             filter: heroRatio > 0.04 ? `blur(${(heroRatio * 12).toFixed(1)}px) brightness(${(1 - heroRatio * 0.52).toFixed(2)})` : 'none',
@@ -367,10 +385,16 @@ export default function KineticTitle({
                   <span className="text-zinc-400 hidden sm:inline">{genres.slice(0, 3).join(' · ')}</span></>)}
               </div>
 
-              {facts.some(([label, value]) => label === 'Студия' && Array.isArray(value) && value.length > 0) &&
-                <div className="kt-fact flex flex-wrap gap-x-3 text-[13px] text-zinc-400 lg:hidden">
-                  {facts.find(([label]) => label === 'Студия')[1]}
-                </div>}
+              {facts.length > 0 && (
+                <dl className="kt-compact-facts flex flex-wrap gap-x-4 gap-y-2 text-[12px] lg:hidden">
+                  {facts.map(([label, value]) => (
+                    <div key={label} className="min-w-0 max-w-full">
+                      <dt className="text-zinc-400">{label}</dt>
+                      <dd className="kt-fact flex flex-wrap gap-x-2 break-words text-zinc-200">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
 
               <div className="max-w-xl space-y-2"
                 style={{ opacity: heroLoaded ? 1 : 0, transform: heroLoaded ? 'translate3d(0,0,0)' : 'translate3d(0,18px,0)', transition: 'all 850ms cubic-bezier(0.16, 1, 0.3, 1) 420ms' }}>
@@ -407,6 +431,7 @@ export default function KineticTitle({
                   {extraActions}
                 </div>
               </div>
+              {rating && <div className="max-w-sm lg:hidden">{ratingMeter}</div>}
             </div>
 
             {/* КОЛОНКА 3: БЕЗРАМОЧНАЯ АРХИТЕКТУРНАЯ ТЕЛЕМЕТРИЯ MEDIAVAULT */}
@@ -464,24 +489,7 @@ export default function KineticTitle({
                 </div>
               )}
 
-              {rating && (
-                <div className="pt-5 border-t border-white/[0.08] space-y-2.5">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="uppercase tracking-[0.18em] text-zinc-500">Твоя оценка</span>
-                    <span className="font-mono font-semibold tabular-nums text-white">{shownRating || '—'}<span className="text-zinc-500">/10</span></span>
-                  </div>
-                  <div className="grid grid-cols-10 gap-1" role="group" aria-label="Оценить произведение" onMouseLeave={() => setHoverRating(0)}>
-                    {Array.from({ length: 10 }).map((_, i) => {
-                      const val = i + 1, isFilled = val <= shownRating;
-                      return <button key={val} type="button" aria-label={'Оценка ' + val} aria-pressed={rating.value === val} disabled={rating.disabled}
-                        onMouseEnter={() => setHoverRating(val)} onClick={() => rating.onRate(val)} className="group flex flex-col items-center gap-1.5 py-1">
-                        <span className={`text-[10px] font-mono tabular-nums transition-colors ${val === shownRating ? 'text-white font-bold' : isFilled ? 'text-zinc-300' : 'text-zinc-600 group-hover:text-zinc-300'}`}>{val}</span>
-                        <span className={`h-[2px] w-full rounded-full transition-all ${isFilled ? (isNoir ? 'bg-white' : 'bg-rose-500 shadow-[0_0_8px_rgba(225,29,72,0.7)]') : 'bg-white/10 group-hover:bg-white/30'}`} />
-                      </button>;
-                    })}
-                  </div>
-                </div>
-              )}
+              {ratingMeter}
             </div>
           </div>
 

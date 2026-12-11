@@ -45,7 +45,7 @@ let vite,browser;
   await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
   await hero.getByRole('button',{name:'Смотреть',exact:true}).press('Enter');
  };
- await hero.getByText('Фуга Ямасиро',{exact:true}).waitFor();
+ await hero.getByRole('link',{name:'Фуга Ямасиро',exact:true}).waitFor();
  await startFromShowcase();
  await page.locator('.mv-player').scrollIntoViewIfNeeded();
  await page.waitForFunction(()=>document.querySelector('.mv-player video')?.readyState>=2);

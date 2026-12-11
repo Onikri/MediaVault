@@ -6,6 +6,13 @@ const {revealReader}=require('./reader-controls.cjs');
 // Title-page playback lives in the retained-media layer above the page, which currently covers the
 // title page's own close button (regression since 96f932e); close it from the background-player dock.
 async function closeViewer(page){if(await page.locator('.immersive-reader').count()){await revealReader(page);await page.locator('.immersive-reader').last().getByRole('button',{name:/^Закрыть (?:просмотр|читалку)$/}).click();}else if(await page.locator('.title-playback').count()){await page.getByRole('button',{name:'Плеер в фоне'}).click();await page.locator('.retained-dock-panel').getByRole('button',{name:'Закрыть просмотр',exact:true}).click();}else await page.getByRole('button',{name:'Закрыть просмотр',exact:true}).click();}
+async function checkNarutoDossier(page){
+  await page.getByRole('button',{name:'Досье: Наруто Узумаки',exact:true}).click();
+  const dossier=page.getByRole('dialog',{name:'Досье: Наруто Узумаки',exact:true});
+  await dossier.getByText('Главный герой истории. Мечтает стать Хокагэ.',{exact:true}).waitFor();
+  await dossier.getByRole('button',{name:'Закрыть персонажа',exact:true}).click();
+  await dossier.waitFor({state:'detached'});
+}
 async function showTitleShowcase(page){await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await page.waitForFunction(()=>scrollY===0);}
 // Status and error toasts are collected in the navbar notification centre.
 async function expectNotice(page,text){await page.getByRole('button',{name:/^Уведомления/}).click();const center=page.getByRole('dialog',{name:'Уведомления'});await center.getByText(text,{exact:true}).first().waitFor();await page.keyboard.press('Escape');await center.waitFor({state:'hidden'});}
@@ -489,22 +496,18 @@ async function main() {
   await owner.locator('#titleLookup').fill('Наруто');
   await owner.getByRole('button',{name:'Найти',exact:true}).click();
   await owner.getByText(titleFixture.description,{exact:true}).waitFor();
-  assert.equal(await owner.locator('.kt-hero').getByRole('heading',{name:'Наруто',exact:true}).count(),1);
+  await showTitleShowcase(owner);
+  await owner.locator('.kt-hero').getByRole('heading',{name:'Наруто',exact:true}).waitFor();
   // Roles arrive after the description, so wait for the director instead of sampling once.
-  await owner.locator('.title-page .title-facts').filter({hasText:'Хаято Датэ'}).filter({hasText:'Манга'}).waitFor({timeout:10000}).catch(()=>assert.fail('Compact header retains director and source in the information card'));
-  await owner.getByRole('button',{name:'Наруто Узумаки Главный герой',exact:true}).click();
-  await owner.getByText('Главный герой истории. Мечтает стать Хокагэ.',{exact:true}).waitFor();
-  await owner.getByRole('button',{name:'Закрыть персонажа',exact:true}).click();
-  // Return from Characters to the end of the overview before the sheet
-  // covers the rating controls. Keep them above the bottom navigation dock.
-  await owner.locator('.title-content-sheet').evaluate(sheet=>{
-    scrollTo({top:scrollY+sheet.getBoundingClientRect().top-innerHeight*.85,behavior:'instant'});
-  });
-  await owner.getByRole('button',{name:'Оценка 8',exact:true}).click();
-  await owner.getByText('8 из 10',{exact:true}).waitFor();
-  // Focus previews the score immediately; aria-pressed changes only after the
-  // encrypted catalogue write has completed and the saved score is rendered.
-  await owner.locator('[aria-label="Оценка 8"][aria-pressed="true"]:enabled').waitFor();
+  const compactFacts=owner.locator('.kt-hero .kt-compact-facts');
+  await compactFacts.getByRole('link',{name:'Хаято Датэ',exact:true}).waitFor();
+  await compactFacts.getByText('Манга',{exact:true}).waitFor();
+  await checkNarutoDossier(owner);
+  await showTitleShowcase(owner);
+  const ratingButton=owner.getByRole('group',{name:'Оценить произведение'}).getByRole('button',{name:'Оценка 8',exact:true});
+  await ratingButton.click();
+  // Preview and save are distinct; wait for the persisted rating, not hover.
+  await owner.getByRole('button',{name:'Оценка 8',exact:true,pressed:true}).waitFor();
   const snapshotProfile=(await decryptCatalog(files.get(catalogId))).titleProfiles;
   assert.ok(Object.values(snapshotProfile).some(value=>value.userRatings?.[OWNER]===8&&value.characters[0].description.includes('Хокагэ')),'Russian character details and own rating are stored in the encrypted catalog');
   assert.equal(await owner.getByRole('combobox',{name:'Сезон или том'}).locator('option').count(),2,'Seasons appear inside the title');
@@ -684,16 +687,14 @@ async function main() {
   await cachedPage.goto(base+'?library='+catalogId+'#'+new URLSearchParams({title:'anime:'+animeTitle.id}));await signIn(cachedPage);await cachedPage.locator('#passphrase').fill(PHRASE);await cachedPage.locator('#unlockBtn').click();
   await cachedPage.locator('.kt-hero').waitFor();assert.equal(new URLSearchParams(new URL(cachedPage.url()).hash.slice(1)).get('title'),'anime:'+animeTitle.id,'A title deep link survives Google sign-in and unlocking');
   await cachedPage.getByText(titleFixture.description,{exact:true}).waitFor();
-  await cachedPage.waitForFunction(()=>document.querySelector('.title-poster img')?.naturalWidth===1);
-  await cachedPage.getByRole('button',{name:'Наруто Узумаки Главный герой',exact:true}).click();
-  await cachedPage.getByText('Главный герой истории. Мечтает стать Хокагэ.',{exact:true}).waitFor();
-  await cachedPage.getByRole('button',{name:'Закрыть персонажа',exact:true}).click();
+  await cachedPage.waitForFunction(()=>document.querySelector('.kt-hero .hero-backdrop-drift.kt-cover img')?.naturalWidth===1);
+  await checkNarutoDossier(cachedPage);
   assert.ok(cachedMetadata.length<=1&&cachedMetadata.every(path=>path==='/api/characters/17'),'Cached title/artwork stay local; opening the character may enrich its new attributes once: '+cachedMetadata.join(','));assert.deepEqual(externalArt,[],'Cached art decrypts from Drive without returning to the image source');
   const sceneErrors=[];cachedPage.on('pageerror',error=>sceneErrors.push(error.message));
   await cachedPage.setViewportSize({width:1280,height:900});await cachedPage.mouse.move(20,200);
-  assert.equal(await cachedPage.locator('.title-scene-images').count(),1,'One parallax backdrop layer');
+  assert.equal(await cachedPage.locator('.kt-hero-backdrop').count(),1,'One parallax backdrop layer');
   await cachedPage.evaluate(()=>window.scrollTo({top:400,behavior:'instant'}));
-  assert.ok(await cachedPage.locator('.title-scene-images').evaluate(e=>{const t=getComputedStyle(e).transform;return t==='none'||[...new DOMMatrixReadOnly(t).toFloat64Array()].every(Number.isFinite);}),'Parallax transform remains finite');
+  assert.ok(await cachedPage.locator('.kt-hero-backdrop').evaluate(e=>{const t=getComputedStyle(e).transform;return t==='none'||[...new DOMMatrixReadOnly(t).toFloat64Array()].every(Number.isFinite);}),'Parallax transform remains finite');
   assert.deepEqual(sceneErrors,[],'Contained title backdrop remains stable during pointer movement and scrolling');
   for(const width of [320,390,768,1280,1600]){
     await cachedPage.setViewportSize({width,height:900});assert.ok(await cachedPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Title dossier fits '+width);
