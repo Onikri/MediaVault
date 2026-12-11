@@ -320,6 +320,9 @@ export default function TitlePage({title,state,actions,onBack,onPlay,onRelated,o
       posterKicker={p.studios?.[0]||p.authors?.[0]||p.publishers?.[0]} posterTitle={name}
       sourceLabel={online?'Онлайн':p.savedAt?'Google Диск':'Твоя коллекция'} sourceDetail={online?(voices.length?voices.length+' озвучек':''):title.items.length?title.items.length+' файлов':''}
       kindLabel={({tv:'Сериал',movie:'Фильм',book:'Книга'})[section]||SECTION_LABELS[section]||'Произведение'} seasonLabel={releaseSeason?.label||(p.year?String(p.year):'')} originalName={latinName}
+      seasonHref={releaseSeason?browseHref('season',releaseSeason.value,'',releaseSeason.label):isAnimePage&&p.year?browseHref('year',String(p.year),'',String(p.year)):undefined}
+      statusHref={isAnimePage&&p.statusCode?browseHref('status',p.statusCode,'',p.status):undefined}
+      genreHref={isAnimePage?name=>browseHref('genre',name,p.genreRefs?.find(g=>g.name===name)?.id||'',name):undefined}
       name={name} score={p.score?Number(p.score).toFixed(section==='book'||['movie','tv'].includes(section)?1:2):''} scoreSource={section==='book'?'Фантлаб':['movie','tv'].includes(section)?'Кинопоиск':'Шикимори'}
       status={p.status&&p.status!=='Не указано'?p.status:''} runtimeLabel={[p.episodes?p.episodes+' эп':'',p.duration?p.duration+' мин':'',p.chapters?p.chapters+' гл.':'',p.volumes?p.volumes+' т.':''].filter(Boolean).join(' · ')}
       genres={p.genres||[]} description={(online?p.description:russianText(p.description))||'Описание пока не предоставлено каталогом.'}

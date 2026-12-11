@@ -62,9 +62,8 @@ async function run(){
       assert.ok(size.scroll<=size.viewport+1,view+' has no overflow at '+width+'px: '+JSON.stringify(size));
     };
     await noOverflow('Home');
-    // Up to 1000px the site navigates from the bottom dock instead of the header links.
-    assert.equal(await page.locator('.mobile-dock').isVisible(),width<=1000);
-    assert.equal(await page.locator('.desktop-nav').isVisible(),width>1000);
+    assert.equal(await page.getByRole('navigation',{name:'Навигация',exact:true}).isVisible(),width<=1024);
+    assert.equal(await page.getByRole('navigation',{name:'Основная навигация',exact:true}).isVisible(),width>1024);
     await page.screenshot({path:path.join(output,'react-'+width+'.png'),fullPage:true});
     const nav={getByRole:(_,options)=>({click:()=>navigateApp(page,options.name)})};
     await nav.getByRole('button',{name:'Библиотека',exact:true}).click();
