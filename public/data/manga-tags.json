@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T19:40:17Z",
+  "generatedAt": "2026-12-21T10:53:25Z",
   "scope": "public_taxonomy_only",
   "coverageGuaranteed": false,
   "sources": [
@@ -35,9 +35,9 @@
       "domain": "manga-chan.me",
       "name": "MangaChan",
       "integration": "native",
-      "status": "partial",
-      "tagsFound": 87,
-      "reason": "one_public_catalogue_page",
+      "status": "stale",
+      "tagsFound": 126,
+      "reason": "public_catalogue_unavailable",
       "note": "Native HTML adapter uses im.manga-chan.me and known mirror host."
     },
     {
@@ -80,9 +80,9 @@
       "domain": "hentaros.com",
       "name": "Hentaros",
       "integration": "native",
-      "status": "stale",
+      "status": "partial",
       "tagsFound": 1,
-      "reason": "robots_or_network",
+      "reason": "one_public_catalogue_page",
       "note": "Native gallery reader for catalogue_html cards (manga_hentaros)."
     },
     {
@@ -582,8 +582,8 @@
       "category": "genre",
       "label": "Демоны",
       "originalLabels": [
-        "Демоны",
-        "демоны"
+        "демоны",
+        "Демоны"
       ],
       "sources": [
         "h-chan.me",
@@ -650,8 +650,8 @@
       "category": "genre",
       "label": "Драма",
       "originalLabels": [
-        "Драма",
-        "драма"
+        "драма",
+        "Драма"
       ],
       "sources": [
         "h-chan.me",
@@ -960,8 +960,8 @@
       "category": "genre",
       "label": "Мистика",
       "originalLabels": [
-        "Мистика",
-        "мистика"
+        "мистика",
+        "Мистика"
       ],
       "sources": [
         "hentailib.me",
@@ -1189,8 +1189,8 @@
       "category": "genre",
       "label": "Приключения",
       "originalLabels": [
-        "Приключения",
-        "приключения"
+        "приключения",
+        "Приключения"
       ],
       "sources": [
         "hentailib.me",
@@ -1216,8 +1216,8 @@
       "category": "genre",
       "label": "Психологическое",
       "originalLabels": [
-        "Психология",
-        "психология"
+        "психология",
+        "Психология"
       ],
       "sources": [
         "hentailib.me",
@@ -1273,8 +1273,8 @@
       "category": "genre",
       "label": "Сверхъестественное",
       "originalLabels": [
-        "Сверхъестественное",
-        "сверхъестественное"
+        "сверхъестественное",
+        "Сверхъестественное"
       ],
       "sources": [
         "h-chan.me",
@@ -1290,8 +1290,8 @@
       "category": "genre",
       "label": "Сёдзё",
       "originalLabels": [
-        "сёдзё",
-        "Сёдзё"
+        "Сёдзё",
+        "сёдзё"
       ],
       "sources": [
         "hentailib.me",
@@ -1331,8 +1331,8 @@
       "category": "genre",
       "label": "Сёнэн",
       "originalLabels": [
-        "сёнэн",
-        "Сёнэн"
+        "Сёнэн",
+        "сёнэн"
       ],
       "sources": [
         "hentailib.me",
@@ -1346,8 +1346,8 @@
       "category": "genre",
       "label": "Сёнэн-ай",
       "originalLabels": [
-        "Сёнэн-ай",
-        "сёнэн-ай"
+        "сёнэн-ай",
+        "Сёнэн-ай"
       ],
       "sources": [
         "hentailib.me",
@@ -1550,8 +1550,8 @@
       "category": "genre",
       "label": "Фэнтези",
       "originalLabels": [
-        "фэнтези",
-        "Фэнтези"
+        "Фэнтези",
+        "фэнтези"
       ],
       "sources": [
         "h-chan.me",
@@ -1647,8 +1647,8 @@
       "category": "genre",
       "label": "Эротика",
       "originalLabels": [
-        "Эротика",
-        "эротика"
+        "эротика",
+        "Эротика"
       ],
       "sources": [
         "manga-chan.me",
@@ -2059,8 +2059,8 @@
       "category": "tag",
       "label": "Shemale",
       "originalLabels": [
-        "shemale",
-        "Shemale"
+        "Shemale",
+        "shemale"
       ],
       "sources": [
         "h-chan.me",
@@ -2295,8 +2295,8 @@
       "category": "tag",
       "label": "Анилингус",
       "originalLabels": [
-        "анилингус",
-        "Анилингус"
+        "Анилингус",
+        "анилингус"
       ],
       "sources": [
         "h-chan.me",
@@ -2483,8 +2483,8 @@
       "category": "tag",
       "label": "Бара",
       "originalLabels": [
-        "бара",
-        "Бара"
+        "Бара",
+        "бара"
       ],
       "sources": [
         "hentailib.me"
@@ -2551,8 +2551,8 @@
       "category": "tag",
       "label": "Без цензуры",
       "originalLabels": [
-        "без цензуры",
-        "Без цензуры"
+        "Без цензуры",
+        "без цензуры"
       ],
       "sources": [
         "h-chan.me",
@@ -2595,8 +2595,8 @@
       "category": "tag",
       "label": "Бикини",
       "originalLabels": [
-        "Бикини",
-        "бикини"
+        "бикини",
+        "Бикини"
       ],
       "sources": [
         "h-chan.me",
@@ -2650,8 +2650,8 @@
       "category": "tag",
       "label": "Боевые искусства",
       "originalLabels": [
-        "боевые искусства",
-        "Боевые искусства"
+        "Боевые искусства",
+        "боевые искусства"
       ],
       "sources": [
         "manga-chan.me",
@@ -2690,8 +2690,8 @@
       "category": "tag",
       "label": "Большая грудь",
       "originalLabels": [
-        "большая грудь",
-        "Большая грудь"
+        "Большая грудь",
+        "большая грудь"
       ],
       "sources": [
         "h-chan.me",
@@ -2826,8 +2826,8 @@
       "category": "tag",
       "label": "В ванной",
       "originalLabels": [
-        "в ванной",
-        "В ванной"
+        "В ванной",
+        "в ванной"
       ],
       "sources": [
         "h-chan.me",
@@ -3411,8 +3411,8 @@
       "category": "tag",
       "label": "Гипноз",
       "originalLabels": [
-        "гипноз",
-        "Гипноз"
+        "Гипноз",
+        "гипноз"
       ],
       "sources": [
         "h-chan.me",
@@ -3426,8 +3426,8 @@
       "category": "tag",
       "label": "Глубокий минет",
       "originalLabels": [
-        "глубокий минет",
-        "Глубокий минет"
+        "Глубокий минет",
+        "глубокий минет"
       ],
       "sources": [
         "h-chan.me",
@@ -3591,8 +3591,8 @@
       "category": "tag",
       "label": "Демоны",
       "originalLabels": [
-        "Демоны",
-        "демоны"
+        "демоны",
+        "Демоны"
       ],
       "sources": [
         "h-chan.me",
@@ -3630,8 +3630,8 @@
       "category": "tag",
       "label": "Дилдо",
       "originalLabels": [
-        "Дилдо",
-        "дилдо"
+        "дилдо",
+        "Дилдо"
       ],
       "sources": [
         "h-chan.me",
@@ -3742,8 +3742,8 @@
       "category": "tag",
       "label": "Дыра в стене",
       "originalLabels": [
-        "Дыра в стене",
-        "дыра в стене"
+        "дыра в стене",
+        "Дыра в стене"
       ],
       "sources": [
         "h-chan.me",
@@ -3792,8 +3792,8 @@
       "label": "Жестокость и кровь",
       "originalLabels": [
         "Гуро",
-        "Жестокость",
         "жестокость",
+        "Жестокость",
         "Насилие / жестокость"
       ],
       "sources": [
@@ -3947,8 +3947,8 @@
       "category": "tag",
       "label": "Зрелые женщины",
       "originalLabels": [
-        "зрелые женщины",
-        "Зрелые женщины"
+        "Зрелые женщины",
+        "зрелые женщины"
       ],
       "sources": [
         "h-chan.me",
@@ -4019,8 +4019,8 @@
       "category": "tag",
       "label": "Измена",
       "originalLabels": [
-        "Измена",
-        "измена"
+        "измена",
+        "Измена"
       ],
       "sources": [
         "h-chan.me",
@@ -4037,8 +4037,8 @@
       "category": "tag",
       "label": "Изнасилование",
       "originalLabels": [
-        "изнасилование",
-        "Изнасилование"
+        "Изнасилование",
+        "изнасилование"
       ],
       "sources": [
         "h-chan.me",
@@ -4090,8 +4090,8 @@
       "category": "tag",
       "label": "инцест",
       "originalLabels": [
-        "Инцест",
-        "инцест"
+        "инцест",
+        "Инцест"
       ],
       "sources": [
         "h-chan.me",
@@ -4129,8 +4129,8 @@
       "category": "tag",
       "label": "Исполнение желаний",
       "originalLabels": [
-        "Исполнение желаний",
-        "исполнение желаний"
+        "исполнение желаний",
+        "Исполнение желаний"
       ],
       "sources": [
         "h-chan.me",
@@ -4167,8 +4167,8 @@
       "category": "tag",
       "label": "Камера",
       "originalLabels": [
-        "Камера",
-        "камера"
+        "камера",
+        "Камера"
       ],
       "sources": [
         "h-chan.me",
@@ -4276,8 +4276,8 @@
       "category": "tag",
       "label": "Колготки",
       "originalLabels": [
-        "Колготки",
-        "колготки"
+        "колготки",
+        "Колготки"
       ],
       "sources": [
         "h-chan.me",
@@ -4331,8 +4331,8 @@
       "category": "tag",
       "label": "Косплей",
       "originalLabels": [
-        "косплей",
-        "Косплей"
+        "Косплей",
+        "косплей"
       ],
       "sources": [
         "h-chan.me",
@@ -4437,8 +4437,8 @@
       "category": "tag",
       "label": "Купальники",
       "originalLabels": [
-        "Купальники",
-        "купальники"
+        "купальники",
+        "Купальники"
       ],
       "sources": [
         "h-chan.me",
@@ -4525,8 +4525,8 @@
       "category": "tag",
       "label": "Магия",
       "originalLabels": [
-        "Магия",
-        "магия"
+        "магия",
+        "Магия"
       ],
       "sources": [
         "h-chan.me",
@@ -4678,8 +4678,8 @@
       "category": "tag",
       "label": "Мерзкий дядька",
       "originalLabels": [
-        "мерзкий дядька",
-        "Мерзкий дядька"
+        "Мерзкий дядька",
+        "мерзкий дядька"
       ],
       "sources": [
         "h-chan.me",
@@ -4752,8 +4752,8 @@
       "category": "tag",
       "label": "Много девушек",
       "originalLabels": [
-        "много девушек",
-        "Много девушек"
+        "Много девушек",
+        "много девушек"
       ],
       "sources": [
         "h-chan.me",
@@ -4789,8 +4789,8 @@
       "category": "tag",
       "label": "Молоко",
       "originalLabels": [
-        "молоко",
-        "Молоко"
+        "Молоко",
+        "молоко"
       ],
       "sources": [
         "h-chan.me",
@@ -4873,8 +4873,8 @@
       "category": "tag",
       "label": "Мужская беременность",
       "originalLabels": [
-        "Мужская беременность",
-        "мужская беременность"
+        "мужская беременность",
+        "Мужская беременность"
       ],
       "sources": [
         "hentailib.me",
@@ -4949,8 +4949,8 @@
       "category": "tag",
       "label": "На природе",
       "originalLabels": [
-        "На природе",
-        "на природе"
+        "на природе",
+        "На природе"
       ],
       "sources": [
         "h-chan.me",
@@ -5201,8 +5201,8 @@
       "category": "tag",
       "label": "Обмен телами",
       "originalLabels": [
-        "обмен телами",
-        "Обмен телами"
+        "Обмен телами",
+        "обмен телами"
       ],
       "sources": [
         "h-chan.me",
@@ -5482,8 +5482,8 @@
       "category": "tag",
       "label": "Переодевание",
       "originalLabels": [
-        "переодевание",
-        "Переодевание"
+        "Переодевание",
+        "переодевание"
       ],
       "sources": [
         "h-chan.me",
@@ -5583,8 +5583,8 @@
       "category": "tag",
       "label": "Подглядывание",
       "originalLabels": [
-        "подглядывание",
-        "Подглядывание"
+        "Подглядывание",
+        "подглядывание"
       ],
       "sources": [
         "h-chan.me",
@@ -5697,8 +5697,8 @@
       "category": "tag",
       "label": "Похищение",
       "originalLabels": [
-        "Похищение",
-        "похищение"
+        "похищение",
+        "Похищение"
       ],
       "sources": [
         "h-chan.me",
@@ -5860,8 +5860,8 @@
       "category": "tag",
       "label": "Психические отклонения",
       "originalLabels": [
-        "Психические отклонения",
-        "психические отклонения"
+        "психические отклонения",
+        "Психические отклонения"
       ],
       "sources": [
         "h-chan.me",
@@ -6416,8 +6416,8 @@
       "category": "tag",
       "label": "Спортивная форма",
       "originalLabels": [
-        "спортивная форма",
-        "Спортивная форма"
+        "Спортивная форма",
+        "спортивная форма"
       ],
       "sources": [
         "h-chan.me",
@@ -6444,8 +6444,8 @@
       "category": "tag",
       "label": "Спящие",
       "originalLabels": [
-        "Спящие",
-        "спящие"
+        "спящие",
+        "Спящие"
       ],
       "sources": [
         "h-chan.me",
@@ -6547,8 +6547,8 @@
       "category": "tag",
       "label": "Супергерои",
       "originalLabels": [
-        "супергерои",
-        "Супергерои"
+        "Супергерои",
+        "супергерои"
       ],
       "sources": [
         "h-chan.me",
@@ -6624,8 +6624,8 @@
       "category": "tag",
       "label": "Тентакли",
       "originalLabels": [
-        "Тентакли",
-        "тентакли"
+        "тентакли",
+        "Тентакли"
       ],
       "sources": [
         "h-chan.me",
@@ -6856,8 +6856,8 @@
       "category": "tag",
       "label": "Ушастые",
       "originalLabels": [
-        "ушастые",
-        "Ушастые"
+        "Ушастые",
+        "ушастые"
       ],
       "sources": [
         "h-chan.me",
@@ -6926,8 +6926,8 @@
       "category": "tag",
       "label": "Фестиваль",
       "originalLabels": [
-        "Фестиваль",
-        "фестиваль"
+        "фестиваль",
+        "Фестиваль"
       ],
       "sources": [
         "h-chan.me",
@@ -6941,8 +6941,8 @@
       "category": "tag",
       "label": "Фетиш",
       "originalLabels": [
-        "Фетиш",
-        "фетиш"
+        "фетиш",
+        "Фетиш"
       ],
       "sources": [
         "h-chan.me",
@@ -6982,8 +6982,8 @@
       "category": "tag",
       "label": "Фистинг",
       "originalLabels": [
-        "Фистинг",
-        "фистинг"
+        "фистинг",
+        "Фистинг"
       ],
       "sources": [
         "h-chan.me",
@@ -7028,8 +7028,8 @@
       "category": "tag",
       "label": "Футанари имеет парня",
       "originalLabels": [
-        "Футанари имеет парня",
-        "футанари имеет парня"
+        "футанари имеет парня",
+        "Футанари имеет парня"
       ],
       "sources": [
         "h-chan.me",
@@ -7142,8 +7142,8 @@
       "category": "tag",
       "label": "Чикан",
       "originalLabels": [
-        "Чикан",
-        "чикан"
+        "чикан",
+        "Чикан"
       ],
       "sources": [
         "h-chan.me",
@@ -7441,8 +7441,8 @@
       "category": "tag",
       "label": "Яндере",
       "originalLabels": [
-        "Яндере",
-        "яндере"
+        "яндере",
+        "Яндере"
       ],
       "sources": [
         "h-chan.me",
