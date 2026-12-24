@@ -1,3 +1,4 @@
+import {MOVE} from './motion-tokens.js';
 import {useContext,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {motion,useReducedMotion,useIsPresent} from 'motion/react';
@@ -60,6 +61,6 @@ export default function PlayerPopover({anchor,label,children,className='',onClos
   return()=>{cancelAnimationFrame(frame);observer.disconnect();removeEventListener('resize',schedule);if(!host)removeEventListener('scroll',schedule,true);};
  },[anchor,className,player,sheetMode]);
  const {sheet,...placement}=box;
- const content=<><div className={'player-popover-scrim'+(sheet?' is-sheet':'')} style={{position:player&&!sheet?'absolute':'fixed',inset:0,pointerEvents:present?'auto':'none'}} onPointerDown={onClose}/><motion.section ref={root} className={'player-popover '+className+(sheet?' is-sheet':box.maxHeight<300?' is-player-constrained':'')} role="dialog" aria-modal="true" aria-label={label} style={{...placement,'--player-menu-height':box.maxHeight+'px',pointerEvents:present?'auto':'none'}} tabIndex={-1} initial={{opacity:0,scale:reduced||sheet?1:className.includes('settings')?.3:.965,y:reduced?0:sheet?60:className.includes('settings')?0:10}} animate={{opacity:1,scale:1,y:0}} exit={{opacity:0,scale:reduced?1:.98,y:reduced?0:4}} transition={reduced?{duration:0}:{type:'spring',stiffness:420,damping:34,mass:.7}}>{children}</motion.section></>;
+ const content=<><div className={'player-popover-scrim'+(sheet?' is-sheet':'')} style={{position:player&&!sheet?'absolute':'fixed',inset:0,pointerEvents:present?'auto':'none'}} onPointerDown={onClose}/><motion.section ref={root} className={'player-popover '+className+(sheet?' is-sheet':box.maxHeight<300?' is-player-constrained':'')} role="dialog" aria-modal="true" aria-label={label} style={{...placement,'--player-menu-height':box.maxHeight+'px',pointerEvents:present?'auto':'none'}} tabIndex={-1} initial={{opacity:0,scale:reduced||sheet?1:className.includes('settings')?.3:.965,y:reduced?0:sheet?60:className.includes('settings')?0:10}} animate={{opacity:1,scale:1,y:0}} exit={{opacity:0,scale:reduced?1:.98,y:reduced?0:4}} transition={reduced?{duration:0}:MOVE}>{children}</motion.section></>;
  return sheet&&sheetMode?createPortal(<div className="mv-player mv-sheet-host" data-player="mediavault">{content}</div>,document.body):content;
 }

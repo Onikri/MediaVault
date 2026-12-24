@@ -1,3 +1,4 @@
+import {MOVE} from './motion-tokens.js';
 import {useEffect,useMemo,useRef,useState,useSyncExternalStore} from 'react';
 import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
 import {ChevronDown,ChevronLeft,ChevronRight,Search} from 'lucide-react';
@@ -11,7 +12,7 @@ const CHAPTER=['глава','главы','глав'];
 // Language of a source or a chapter, as short Latin codes.
 export const LANGUAGE_CODES=[['all','Все'],['ru','RU'],['uk','UA'],['en','EN'],['ja','JA'],['ko','KR'],['zh','ZH']];
 export const languageCode=id=>LANGUAGE_CODES.find(([key])=>key===id)?.[1]||String(id||'').toUpperCase();
-const spring={type:'spring',stiffness:420,damping:38};
+const spring=MOVE;
 
 // The title's own colour (the backdrop palette), legible on the dark desk.
 function useTitleAccent(){

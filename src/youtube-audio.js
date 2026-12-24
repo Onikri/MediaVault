@@ -6,12 +6,12 @@ export function youtubeIdentity(value){
   return /^[\w-]{11}$/.test(id||'')?id:null;
  }catch{return null;}
 }
-export async function openYouTubeAudio(service,id,{signal,refresh=false}={}){
+export async function openYouTubeAudio(service,id,{signal,refresh=false,separate=false}={}){
  if(!/^[\w-]{11}$/.test(id))throw Error('Некорректная запись YouTube.');
- return openMusicAudio(service,'https://www.youtube.com/watch?v='+id,{signal,refresh});
+ return openMusicAudio(service,'https://www.youtube.com/watch?v='+id,{signal,refresh,separate});
 }
-export async function openMusicAudio(service,url,{signal,refresh=false,remote=false}={}){
- const data=await service.request(remote?'/music/remote':'/music/play',{method:'POST',body:{url,refresh,...(service.session?.serverVersion>=40?{clientId:musicClientId()}:{})},signal});
+export async function openMusicAudio(service,url,{signal,refresh=false,remote=false,separate=false}={}){
+ const data=await service.request(remote?'/music/remote':'/music/play',{method:'POST',body:{url,refresh,...(service.session?.serverVersion>=40?{clientId:separate?'music:'+crypto.randomUUID():musicClientId()}:{})},signal});
  let closed=false,pulse;const unload=()=>close();
  const close=()=>{if(closed)return Promise.resolve();closed=true;clearInterval(pulse);globalThis.removeEventListener?.('pagehide',unload);return service.request('/online/'+encodeURIComponent(data.id),{method:'DELETE',keepalive:true}).catch(()=>{});};
  const origin=new URL(service.server).origin,stream=new URL(data.streamUrl,origin);

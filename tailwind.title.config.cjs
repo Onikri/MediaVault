@@ -5,6 +5,6 @@ module.exports = {
   content: ['./src/title-exact/**/*.{js,jsx}', './src/MiniMusicPlayer.jsx', './src/RetainedMedia.jsx'],
   important: '.mv-tw',
   corePlugins: {preflight: false},
-  theme: {extend: {}},
+  theme: {extend: {fontFamily: {sans: ['var(--font-ui)']}}},
   plugins: []
 };

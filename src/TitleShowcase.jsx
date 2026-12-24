@@ -1,4 +1,5 @@
 'use client';
+import {DRIFT,FOLLOW} from './motion-tokens.js';
 import {Children,useRef,useLayoutEffect,useId,useState,useEffect} from 'react';
 import {createPortal} from 'react-dom';
 import {ArrowLeft} from 'lucide-react';
@@ -11,7 +12,7 @@ const EASE=[.22,1,.36,1];
 // answers the pointer with a small physical tilt and a moving highlight.
 function TiltPoster({children,reduce}){
  const rx=useMotionValue(0),ry=useMotionValue(0),gx=useMotionValue(50),gy=useMotionValue(30);
- const rotateX=useSpring(rx,{stiffness:170,damping:18}),rotateY=useSpring(ry,{stiffness:170,damping:18});
+ const rotateX=useSpring(rx,FOLLOW),rotateY=useSpring(ry,FOLLOW);
  const tiltX=useMotionTemplate`${rotateX}deg`,tiltY=useMotionTemplate`${rotateY}deg`,glareX=useMotionTemplate`${gx}%`,glareY=useMotionTemplate`${gy}%`;
  const reset=()=>{rx.set(0);ry.set(0);gx.set(50);gy.set(30);};
  const move=event=>{
@@ -65,7 +66,7 @@ export default function TitleShowcase({background,children,backLabel,onBack,back
  const root=useRef(null),content=useRef(null),reduce=useReducedMotion();
  useLayoutEffect(()=>{const update=()=>root.current?.style.setProperty('--showcase-content-height',(content.current?.offsetHeight||0)+'px');update();const observer=new ResizeObserver(update);if(content.current)observer.observe(content.current);return()=>observer.disconnect();},[]);
  const {scrollYProgress}=useScroll({target:root,offset:['start start','end start']});
- const pointer=useMotionValue(0),x=useSpring(pointer,{stiffness:100,damping:25});
+ const pointer=useMotionValue(0),x=useSpring(pointer,DRIFT);
  // On tall profiles the takeover starts once the bottom of the showcase
  // enters the viewport. The sheet always keeps its natural scroll speed.
  const {scrollYProgress:takeover}=useScroll({target:root,offset:['end end','end start']});

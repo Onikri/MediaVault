@@ -1,3 +1,4 @@
+import {MOVE} from '../motion-tokens.js';
 import {useMemo,useState} from 'react';
 import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
 import {ChevronLeft,ChevronRight} from 'lucide-react';
@@ -58,7 +59,7 @@ export default function ReleaseMonthCalendar({entries,renderEntry}:{entries:any[
   <div className="release-board-week" aria-hidden="true">{WEEK.map(d=><span key={d}>{d}</span>)}</div>
   <div className="release-board-stage">
    <AnimatePresence mode="popLayout" initial={false} custom={direction}>
-    <motion.div key={monthKey(month)} className="release-board-grid" role="grid" aria-label={'Серии, '+title} {...slide} transition={{type:'spring',stiffness:420,damping:38}}>
+    <motion.div key={monthKey(month)} className="release-board-grid" role="grid" aria-label={'Серии, '+title} {...slide} transition={MOVE}>
      {cells.map((date,i)=>{
       if(!date)return <span key={'gap-'+i} className="release-cell is-empty" aria-hidden="true"/>;
       const key=dayKey(date),list=byDay.get(key)||[],future=new Date(date).setHours(23,59,59)>=now;

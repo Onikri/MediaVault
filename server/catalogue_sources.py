@@ -69,6 +69,8 @@ def base_sources(installed):
     for kind in ('movie','tv'):jobs.append({'type':'kinobox','kind':kind,'domain':'fbphdplay.top','name':('Фильмы' if kind=='movie' else 'Сериалы')+' · Kinobox'})
     for kind,name in (('movie','Фильмы'),('tv','Сериалы')):
         jobs.append({'type':'omdb','kind':kind,'domain':'www.omdb.org','name':name+' · omdb'})
+    # Doramas: TVmaze's open show index, scripted series of six countries.
+    jobs.append({'type':'doramas','kind':'tv','domain':'api.tvmaze.com','name':'Дорамы · TVmaze'})
     jobs.append({'type':'books','kind':'book','domain':'openlibrary.org','name':'Книги · Open Library'})
     # Gutenberg's whole catalogue is one CSV feed: one request per weekly run.
     jobs.append({'type':'gutenberg','kind':'book','domain':'www.gutenberg.org','name':'Книги · Project Gutenberg'})
@@ -146,6 +148,9 @@ def fetch(spec,cursor):
     if kind=='omdb':
         from catalogue_omdb import catalogue
         return catalogue(spec['kind'],cursor)
+    if kind=='doramas':
+        from catalogue_doramas import catalogue
+        return catalogue(cursor)
     if kind=='hanime':
         from catalogue_hanime import catalogue
         return catalogue(cursor)

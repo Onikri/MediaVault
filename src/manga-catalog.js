@@ -1,6 +1,7 @@
 import {filterParam} from './catalog-taxonomy.js';
 import {mangaPolicy,normalizeTag as normalized} from './manga-tag-policy.js';
 
+const russianOrder=new Intl.Collator('ru').compare;
 export const mangaTagKey=value=>mangaPolicy().key(value);
 export const mangaFormatLabel=value=>({manga:'Манга',manhwa:'Манхва',manhua:'Маньхуа',webtoon:'Вебтун'}[String(value).toLowerCase()]||value);
 let vocabulary;
@@ -31,5 +32,5 @@ export function mangaFacetOptions(snapshot,live=[],{sourceIds=[],sources={}}={})
   prior.sources=[...new Set([...prior.sources,...row.sources||[]])];
   prior.works=Math.max(prior.works,Number(row.works)||0);groups.set(id,prior);
  }
- return [...groups.values()].sort((a,b)=>a.label.localeCompare(b.label,'ru'));
+ return [...groups.values()].sort((a,b)=>russianOrder(a.label,b.label));
 }

@@ -1,3 +1,4 @@
+import {MOVE} from './motion-tokens.js';
 import {useEffect,useState} from 'react';
 import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
 import {Check,LoaderCircle,Plus,Search,X} from 'lucide-react';
@@ -30,7 +31,7 @@ export default function GuestAccessEditor({guest,busy,onSave}){
  const remove=key=>setAccess(a=>({...a,titles:(a.titles||[]).filter(t=>t.key!==key)}));
  const changed=JSON.stringify(access)!==JSON.stringify(initial);
  return <div className="guest-access-editor">
-  <div className="guest-access-scope" role="group" aria-label={'Доступ гостя '+guest.name}>{[['all','Вся библиотека'],['titles','Только выбранные тайтлы']].map(([id,label])=><button key={id} type="button" aria-pressed={access.scope===id} onClick={()=>setAccess(a=>({...a,scope:id}))}>{access.scope===id&&<motion.span className="guest-access-scope-active" layoutId={'guest-scope-'+guest.id} transition={reduce?{duration:0}:{type:'spring',stiffness:420,damping:36}}/>}<span>{label}</span></button>)}</div>
+  <div className="guest-access-scope" role="group" aria-label={'Доступ гостя '+guest.name}>{[['all','Вся библиотека'],['titles','Только выбранные тайтлы']].map(([id,label])=><button key={id} type="button" aria-pressed={access.scope===id} onClick={()=>setAccess(a=>({...a,scope:id}))}>{access.scope===id&&<motion.span className="guest-access-scope-active" layoutId={'guest-scope-'+guest.id} transition={reduce?{duration:0}:MOVE}/>}<span>{label}</span></button>)}</div>
   <div className="guest-access-kinds">
    <label><UiSwitch checked={!!access.watch} onCheckedChange={v=>setAccess(a=>({...a,watch:v}))} aria-label="Разрешить смотреть"/>Смотреть аниме и фильмы</label>
    <label><UiSwitch checked={!!access.read} onCheckedChange={v=>setAccess(a=>({...a,read:v}))} aria-label="Разрешить читать"/>Читать мангу и ранобэ</label>

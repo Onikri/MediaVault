@@ -6,6 +6,9 @@ from manga_tag_policy import current,normalize
 from release_status import condition as status_condition, initialize_index as initialize_status_index, work_status
 
 KINDS=frozenset({'movie','tv','anime','manga','ranobe','book'})
+# Sections cut out of a kind by a rule over its rows: name -> kind.
+SECTIONS={'dorama':'tv'}
+SECTION_REVISION='dorama-v1'
 LABEL_INDEX_REVISION='readable-labels-v1'
 WORK_TAG_INDEX_REVISION='work-tags-v1'
 RELEASE_YEAR = "MAX(CASE WHEN typeof(json_extract(t.raw,'$.year')) IN ('integer','text') AND CAST(json_extract(t.raw,'$.year') AS INTEGER) BETWEEN 1 AND 9999 THEN CAST(json_extract(t.raw,'$.year') AS INTEGER) END)"
@@ -128,6 +131,8 @@ def initialize(db):
         db.execute("INSERT OR REPLACE INTO content_catalog_state VALUES('policy',?)",(current().revision,))
         db.execute("INSERT OR REPLACE INTO content_catalog_state VALUES('label-index',?)",(LABEL_INDEX_REVISION,))
     if needs_index or not compiled or compiled[0]!=WORK_TAG_INDEX_REVISION:rebuild_work_tags(db)
+    sections=db.execute("SELECT value FROM content_catalog_state WHERE name='sections'").fetchone()
+    if not sections or sections[0]!=SECTION_REVISION:fill_sections(db)
 
 def title_rows(db):
     cursor=db.execute('SELECT id,raw FROM content_titles ORDER BY id')
@@ -158,10 +163,25 @@ def _index(db,identity,row,policy):
             if key:
                 category=classified[0]
                 db.execute('INSERT OR IGNORE INTO content_tags VALUES(?,?,?,?)',(identity,category,key,label))
+    _index_sections(db,identity,row)
     # A studio is a fact of its own category, outside tag filters and vocabulary.
     for raw_label in row.get('studios') or []:
         if label:=readable_label(raw_label):db.execute('INSERT OR IGNORE INTO content_tag_facts VALUES(?,?,?,?,?)',(identity,row['kind'],source,'studios',label))
     return added
+
+def _index_sections(db,identity,row):
+    from catalogue_doramas import is_dorama
+    if is_dorama(row):db.execute("INSERT OR IGNORE INTO content_tags VALUES(?,'sections','dorama','')",(identity,))
+
+def fill_sections(db):
+    """Mark the rows indexed before the section existed; new rows are marked by _index()."""
+    from catalogue_doramas import COUNTRIES
+    marks=','.join('?'*len(COUNTRIES));works=set()
+    rows=db.execute("SELECT id,raw,"+work_sql()+" FROM content_titles t WHERE kind='tv' AND id IN (SELECT title_id FROM content_tag_facts WHERE kind='tv' AND category='tags' AND original IN ("+marks+"))",list(COUNTRIES.values())).fetchall()
+    for identity,raw,key in rows:_index_sections(db,identity,json.loads(raw));works.add(key)
+    works=sorted(works)
+    for start in range(0,len(works),200):refresh_work_tags(db,works[start:start+200])
+    db.execute("INSERT OR REPLACE INTO content_catalog_state VALUES('sections',?)",(SECTION_REVISION,))
 
 def safe_url(value):
     if not isinstance(value,str) or len(value)>2000:return ''
@@ -246,15 +266,15 @@ def ingest(db,rows):
     if new_facts:invalidate(db)
     return count
 
-def browse(db,*,kind,q='',tag='',genre='',excludeGenre='',excludeTag='',format='',year='',age='',limit=60,offset=0,sort='updated',status='',prepared=False):
+def browse(db,*,kind,q='',tag='',genre='',excludeGenre='',excludeTag='',format='',year='',age='',limit=60,offset=0,sort='updated',status='',section='',prepared=False):
     if not prepared:initialize(db)
-    if kind not in KINDS:return {'items':[],'total':0}
+    if kind not in KINDS or section and SECTIONS.get(section)!=kind:return {'items':[],'total':0}
     policy=current();limit=min(100,max(1,limit));offset=max(0,min(10_000_000,offset))
     import content_works
     works_ready=kind in content_works.KINDS and content_works.ready(db)
     if works_ready and not (normalize(q).split() or format or year or age):
         # Whole-work filters only: pages in the order indexes of content_works.
-        found=content_works.page(db,kind=kind,genre=genre,tag=tag,excludeGenre=excludeGenre,excludeTag=excludeTag,status=status,sort=sort,limit=limit,offset=offset,policy=policy)
+        found=content_works.page(db,kind=kind,genre=genre,tag=tag,excludeGenre=excludeGenre,excludeTag=excludeTag,status=status,sort=sort,limit=limit,offset=offset,policy=policy,section=section)
         if found is not None:
             keys,total,exact=found
             result={'items':read_works(db,keys,policy),'total':total,'offset':offset,'limit':limit}
@@ -264,7 +284,7 @@ def browse(db,*,kind,q='',tag='',genre='',excludeGenre='',excludeTag='',format='
     for word in normalize(q).split()[:12]:
         where.append("search LIKE ? ESCAPE '\\'");params.append('%'+word.replace('\\','\\\\').replace('%','\\%').replace('_','\\_')+'%')
     from catalog_taxonomy import clauses
-    extra,values=clauses(db,kind=kind,tag=tag,genre=genre,excludeGenre=excludeGenre,excludeTag=excludeTag)
+    extra,values=clauses(db,kind=kind,tag=tag,genre=genre,excludeGenre=excludeGenre,excludeTag=excludeTag,section=section)
     where.extend(extra);params.extend(values)
     if status=='available' and works_ready:
         # The materialized flag, tested only for the rows that match.
@@ -322,6 +342,8 @@ def _work_row(key,records,vetoed,policy,preferred_id=''):
     from dynamic_video_sources import CATALOGUED
     playable=list({(r['provider'],r.get('sourceUrl') or r.get('url')):None for _,r in records if r.get('provider') in CATALOGUED and (r.get('sourceUrl') or r.get('url'))})[:8]
     extra={'indexedSources':[{'provider':p,'url':u} for p,u in playable]} if playable else {}
+    from catalogue_doramas import is_dorama
+    if any(is_dorama(record) for _,record in records):extra['sections']=['dorama']
     return {**row,**merged,'hentaiExcluded':excluded,'aliases':aliases,'ids':ids,'titles':titles,'contentCatalogId':identity,'workKey':key,'providerCount':len(records),'providers':providers,'releaseStatus':state,**extra}
 
 def title(db,kind,provider,source_id,*,prepared=False):

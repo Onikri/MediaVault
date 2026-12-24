@@ -64,15 +64,15 @@ export default function NavThemeToggle() {
         .to(shape, {morphSVG: HAT, rotation: -10, scale: 1, fill: SILK, duration: .5, ease: 'back.out(1.5)'}, .34)
         .to(band, {opacity: 1, duration: .01}, .7)
         .to(band, {strokeDashoffset: 0, duration: .3, ease: 'power2.out'}, .7)
-        .to(shape, {rotation: 0, duration: .55, ease: 'elastic.out(1.1,.45)'}, .82)
+        .to(shape, {rotation: 0, duration: .55, ease: 'power3.out'}, .82)
         .to(shape, {y: -1.6, duration: .14, ease: 'power2.out', yoyo: true, repeat: 1}, .86);
     } else {
       tl.to(band, {strokeDashoffset: 12, duration: .16, ease: 'power2.in'}, 0)
         .set(band, {opacity: 0}, .16)
         .to(shape, {y: -3.2, rotation: -20, duration: .26, ease: 'power2.out'}, 0)
         .to(shape, {morphSVG: FLOWER, fill: RUBY, y: 0, rotation: -72, scale: .62, duration: .34, ease: 'power2.in'}, .22)
-        .to(shape, {rotation: 0, scale: 1, duration: .62, ease: 'back.out(2.2)'}, .56)
-        .to(core, {scale: 1, duration: .4, ease: 'back.out(3)'}, .7);
+        .to(shape, {rotation: 0, scale: 1, duration: .62, ease: 'back.out(1.2)'}, .56)
+        .to(core, {scale: 1, duration: .4, ease: 'back.out(1.2)'}, .7);
     }
     timeline.current = tl;
     switchTheme(next, button.current);

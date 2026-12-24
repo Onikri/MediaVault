@@ -1,3 +1,4 @@
+import {MOVE} from './motion-tokens.js';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
@@ -14,8 +15,8 @@ export function NavbarTitleBrand({fallback}){
  // Scrolled past the library sections: the logo slides away and the current section takes its place.
  const slide=reduce?{initial:false,animate:{opacity:1},exit:{opacity:0}}:{initial:{opacity:0,y:'70%',filter:'blur(4px)'},animate:{opacity:1,y:'0%',filter:'blur(0px)'},exit:{opacity:0,y:'-70%',filter:'blur(4px)'}};
  return <span className="navbar-brand-morph" style={{minWidth:width}}><AnimatePresence mode="popLayout" initial={false}>
-  {section?<motion.span key={'section:'+section.active} className="navbar-brand-slot" {...slide} transition={reduce?{duration:.12}:{type:'spring',stiffness:420,damping:34}}><SectionBrandCapsule section={section} width={width}/></motion.span>
-  :<motion.span key="brand" className="navbar-brand-slot" {...slide} transition={reduce?{duration:.12}:{type:'spring',stiffness:420,damping:34}}>{fallback}</motion.span>}
+  {section?<motion.span key={'section:'+section.active} className="navbar-brand-slot" {...slide} transition={reduce?{duration:.12}:MOVE}><SectionBrandCapsule section={section} width={width}/></motion.span>
+  :<motion.span key="brand" className="navbar-brand-slot" {...slide} transition={reduce?{duration:.12}:MOVE}>{fallback}</motion.span>}
  </AnimatePresence></span>;
 }
 

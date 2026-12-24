@@ -3,7 +3,7 @@
    edge rise and sharpen with the scroll (scroll-driven, GPU-only). */
 @media (--phone){
  html[data-blossom] .title-page :is(.credits-grid,.episode-ost-list){
-  display:grid;grid-template-columns:none;grid-auto-flow:column;gap:10px;
+  display:grid;grid-template-columns:none;grid-auto-flow:column;gap:8px;
   overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;
   margin-inline:0;padding:4px 0 10px;
   /* The next card fades out at the right edge: there is more to swipe. */

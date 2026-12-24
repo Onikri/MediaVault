@@ -9,6 +9,9 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
+import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -158,24 +161,65 @@ class ExistingUpdateTests(unittest.TestCase):
                 self.assertEqual(saved.extractfile('data/manga-discovery.sqlite').read(),(data/'manga-discovery.sqlite').read_bytes())
             self.assertEqual(list((root/'ram').iterdir()),[],'the RAM copy is removed')
 
-    def test_large_wal_database_is_backed_up_online_before_the_stop(self):
+    def test_large_wal_database_is_streamed_consistently_while_it_is_written(self):
+        """Pairs written in one transaction stay paired although commits and
+        checkpoints continue throughout the copy."""
+        done=threading.Event();written=[];threads=[]
+        def writer(path):
+            with contextlib.closing(sqlite3.connect(path,timeout=30)) as db:
+                db.execute('PRAGMA wal_autocheckpoint=20');number=0
+                while not done.is_set():
+                    number+=1
+                    with db:
+                        db.execute('UPDATE state SET value=?',(number,))
+                        db.execute('INSERT INTO left_rows VALUES (?,?)',(number,'x'*700));db.execute('INSERT INTO right_rows VALUES (?,?)',(number,'y'*700))
+                        db.execute('UPDATE titles SET id=? WHERE rowid=?',('u'*40+str(number),number%4000+1))
+                    if number%40==0:db.execute('PRAGMA wal_checkpoint(PASSIVE)').fetchone()
+                    written.append(number)
         def prepare(data):
-            db=sqlite3.connect(data/'manga-discovery.sqlite')
-            db.execute('PRAGMA journal_mode=WAL');db.execute('CREATE TABLE titles (id TEXT)')
-            with db:db.executemany('INSERT INTO titles VALUES (?)',[('t'*40+str(i),) for i in range(400)])
-            db.close()
+            path=data/'manga-discovery.sqlite'
+            with contextlib.closing(sqlite3.connect(path)) as db:
+                db.execute('PRAGMA journal_mode=WAL')
+                db.executescript('CREATE TABLE titles (id TEXT);CREATE TABLE state (value INTEGER);INSERT INTO state VALUES (0);CREATE TABLE left_rows (id INTEGER,body TEXT);CREATE TABLE right_rows (id INTEGER,body TEXT);')
+                with db:db.executemany('INSERT INTO titles VALUES (?)',[('t'*400+str(i),) for i in range(20000)])
+            thread=threading.Thread(target=writer,args=(path,));threads.append(thread);thread.start()
+            while len(written)<50:time.sleep(.01)
         seen={}
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);(root/'ram').mkdir()
             def on_stop():
-                seen['copied']=any(p.name.endswith('manga-discovery.sqlite') for p in root.rglob('mediavault-backup-*/*'))
-            work,data,files,calls,error=self.exercise(root,prepare=prepare,on_stop=on_stop,large=20000)
+                seen['archived']=bool(list(root.glob('backups/*/private-databases-online.tar.gz')))
+                done.set();threads[0].join()
+            try:work,data,files,calls,error=self.exercise(root,prepare=prepare,on_stop=on_stop,large=20000)
+            finally:
+                done.set();threads[0].join()
             self.assertIsNone(error)
-            self.assertEqual(seen,{'copied':True},'the WAL snapshot exists before the importer stops')
+            self.assertEqual(seen,{'archived':True},'the snapshot is archived before the importer stops')
             folder=next((root/'backups').glob('*'))
-            with tarfile.open(folder/'private-databases.tar.gz') as saved:
-                self.assertEqual(saved.getnames(),['data/manga-discovery.sqlite'])
-                restored=root/'restored.sqlite';restored.write_bytes(saved.extractfile('data/manga-discovery.sqlite').read())
-            with contextlib.closing(sqlite3.connect(restored)) as db:
-                self.assertEqual(db.execute('SELECT COUNT(*) FROM titles').fetchone()[0],400)
+            self.assertFalse((folder/'private-databases.tar.gz').exists())
+            self.assertEqual(list((root/'ram').iterdir()),[],'no uncompressed copy is left')
+            restored=root/'restored';restored.mkdir()
+            with tarfile.open(folder/'private-databases-online.tar.gz') as saved:
+                self.assertEqual(saved.getnames(),['data/manga-discovery.sqlite','data/manga-discovery.sqlite-wal'])
+                for name in saved.getnames():(restored/Path(name).name).write_bytes(saved.extractfile(name).read())
+            with contextlib.closing(sqlite3.connect(restored/'manga-discovery.sqlite')) as db:
+                self.assertEqual(db.execute('PRAGMA integrity_check').fetchone()[0],'ok')
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM titles').fetchone()[0],20000)
+                state=db.execute('SELECT value FROM state').fetchone()[0]
+                self.assertGreaterEqual(state,50)
+                for table in ('left_rows','right_rows'):
+                    self.assertEqual(db.execute(f'SELECT COUNT(*),MAX(id) FROM {table}').fetchone(),(state,state))
 
+    def test_a_backup_that_would_fill_the_disk_stops_nothing(self):
+        def prepare(data):
+            with contextlib.closing(sqlite3.connect(data/'manga-discovery.sqlite')) as db:
+                db.execute('PRAGMA journal_mode=WAL');db.execute('CREATE TABLE titles (id TEXT)')
+                with db:db.executemany('INSERT INTO titles VALUES (?)',[('t'*400+str(i),) for i in range(400)])
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);(root/'ram').mkdir()
+            with patch('shutil.disk_usage',return_value=SimpleNamespace(total=10**12,used=0,free=2*1024**3)):
+                work,data,files,calls,error=self.exercise(root,prepare=prepare,large=20000)
+            self.assertIsInstance(error,RuntimeError)
+            self.assertFalse(any('stop' in c or 'up' in c for c in calls))
+            self.assertEqual(list(root.glob('backups/*/private-databases-online.tar.gz')),[])
+            self.assertEqual(list(work.glob('release-'+REVISION[:12]+'.yaml')),[],'a retry is not blocked by a leftover override')

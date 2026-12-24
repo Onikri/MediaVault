@@ -1,7 +1,6 @@
 // UI/provider contracts. No production account, sources, or ML inference.
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),{chromium}=require('playwright');
 const ROOT=path.resolve(__dirname,'..'),DIR=path.join(ROOT,'test-output');let vite,browser;
-const expectText=(locator,text)=>locator.filter({hasText:text}).waitFor();
 (async()=>{
  await fs.mkdir(DIR,{recursive:true});await fs.writeFile(path.join(DIR,'world-harness.html'),'<meta name="viewport" content="width=device-width,initial-scale=1"><div id="root"></div><script type="module" src="/test-output/world-harness.jsx"></script>');
  await fs.writeFile(path.join(DIR,'world-harness.jsx'),`
@@ -43,15 +42,15 @@ const expectText=(locator,text)=>locator.filter({hasText:text}).waitFor();
   await page.getByRole('button',{name:'Выбрать Новый тайтл только в источнике',exact:true}).click();
   await page.getByRole('heading',{name:'Новый тайтл только в источнике',exact:true}).waitFor();
   await page.getByRole('button',{name:/^Читать главу/}).waitFor();assert.equal(await page.locator('.export-sheet').count(),0,'Saving is a secondary window opened from the showcase');assert.equal(await page.locator('.export-trigger').count(),1);
-  const aperture=await page.locator('.manga-desk .title-playback-reveal').evaluate(node=>{
+  const readingDesk=await page.locator('.manga-desk .title-playback-reveal').evaluate(node=>{
    const frame=node.parentElement, desk=frame.parentElement, panel=desk.querySelector('.desk-panel');
    return {clip:getComputedStyle(node).clipPath,frame:getComputedStyle(frame).backgroundColor,
     desk:getComputedStyle(desk).backgroundColor,panel:getComputedStyle(panel).backgroundColor};
   });
-  assert.match(aperture.clip,/url\(/,'The reading desk keeps its SVG entrance mask');
-  assert.equal(aperture.frame,'rgba(0, 0, 0, 0)','The area surrounding the aperture is transparent');
-  assert.equal(aperture.desk,aperture.frame);
-  assert.notEqual(aperture.panel,aperture.frame,'The chapter panel has its own surface');
+  assert.equal(readingDesk.clip,'none','The reading surface stays fully visible without a scroll mask');
+  assert.equal(readingDesk.frame,'rgba(0, 0, 0, 0)','The area surrounding the reader is transparent');
+  assert.equal(readingDesk.desk,readingDesk.frame);
+  assert.notEqual(readingDesk.panel,readingDesk.frame,'The chapter panel has its own surface');
   assert.equal(await page.getByRole('button',{name:'Проверить следующие источники',exact:true}).count(),0);
   // Saving opens a non-modal window from the showcase; the page stays usable behind it.
   await page.locator('.export-trigger').click();const sheet=page.locator('.export-sheet');await sheet.waitFor();
@@ -62,25 +61,26 @@ const expectText=(locator,text)=>locator.filter({hasText:text}).waitFor();
   await page.waitForFunction(()=>document.querySelector('.reader-embedded .reader-page-image img')?.naturalWidth>0);
   assert.equal(await page.getByRole('dialog',{name:'Онлайн без сохранения',exact:true}).count(),0);assert.equal(await page.locator('.online-title-materials .online-viewer-inline').count(),1,'Reader stays inside title materials');
   assert.equal(await page.locator('.reader-embedded').evaluate(n=>getComputedStyle(n).position),'relative');assert.notEqual(await page.evaluate(()=>document.body.style.overflow),'hidden');
-  // Since 2e8aac4 a loaded manga has no OnlineViewer header: the embedded ReaderShell chrome owns
-  // fullscreen, closing and the current chapter (the «Перейти к главе» combobox).
-  const reader=page.locator('.reader-embedded'),chrome=()=>reader.dispatchEvent('reader-show-chrome'),chapter=page.getByRole('combobox',{name:'Перейти к главе',exact:true});
-  const showsChapter=async n=>{await chrome();await expectText(chapter,'Глава '+n);};
-  await chrome();await page.getByRole('button',{name:'На весь экран',exact:true}).click();await page.waitForFunction(()=>document.fullscreenElement?.classList.contains('reader-embedded'));
-  assert.ok(await page.evaluate(()=>!!document.fullscreenElement.closest('.online-title-materials .online-viewer-inline')),'Fullscreen keeps the reader that lives inside the title materials');
-  await chrome();await page.getByRole('button',{name:'Выйти из полного экрана',exact:true}).click();await page.waitForFunction(()=>!document.fullscreenElement);
-  await chrome();await page.getByRole('button',{name:'Закрыть просмотр',exact:true}).click();await page.locator('.online-viewer-inline').waitFor({state:'detached'});
-  // Chapters live in the reading desk's panel; a row is found by its chapter number.
+  // The split fullscreen dock returns to the embedded reading desk.
+  const reader=page.locator('.reader-embedded'),chrome=()=>reader.dispatchEvent('reader-show-chrome');
+  const showsChapter=n=>page.waitForFunction(number=>document.querySelector('.reader-embedded .reader-dock')?.dataset.chapter?.startsWith('Глава '+number),n);
+  const closeReader=async()=>{await reader.focus();await page.keyboard.press('Escape');if(await reader.count())await page.keyboard.press('Escape');await reader.waitFor({state:'detached'});};
+  await chrome();await reader.getByRole('button',{name:'На весь экран',exact:true}).click();
+  await page.waitForFunction(()=>!!document.fullscreenElement?.closest('.online-title-materials .online-viewer-inline'));
+  await reader.getByRole('button',{name:'Вернуться к главам',exact:true}).click();
+  await page.waitForFunction(()=>!document.fullscreenElement);
+  await closeReader();
+  // The chapter keyboard shortcut must update the desk's selected row too.
   const row=n=>page.locator('.online-title-materials .desk-chapters li>button').filter({has:page.locator('.desk-number').getByText(String(n),{exact:true})});
   await row(2).click();await reader.waitFor();await showsChapter(2);
-  await chrome();await page.getByRole('button',{name:'Назад',exact:true}).click();
+  await reader.focus();await page.keyboard.press('KeyP');
   await showsChapter(1);
   assert.equal(await row(1).getAttribute('aria-current'),'true','Internal reader navigation updates the selected chapter row');
   await row(2).click();await showsChapter(2);
-  await chrome();await page.getByRole('button',{name:'Закрыть просмотр',exact:true}).click();await page.locator('.online-viewer-inline').waitFor({state:'detached'});
+  await closeReader();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow');assert.deepEqual(errors,[]);
   assert.equal(await page.locator('.online-title-page .kt-hero').count(),1);assert.equal(await page.locator('.world-title-grid').count(),0,'No second title template');assert.equal(await page.locator('.online-title-materials .desk-chapters li').count(),2,'Online chapters are listed once, in the reading desk panel');assert.equal(await page.locator('.online-title-materials .title-episode-card').count(),0,'No second chapter list under the reader');
-  const layout=()=>{const read=selector=>{const n=document.querySelector(selector),s=getComputedStyle(n);return{display:s.display,columns:s.gridTemplateColumns,gap:s.gap,padding:s.padding,radius:s.borderRadius,font:s.fontSize,lineHeight:s.lineHeight,width:n.offsetWidth};};return{hero:read('.kt-hero'),poster:read('.title-poster'),heading:read('.kt-hero h1'),columns:read('.title-page-columns')};};
+  const layout=()=>{const read=selector=>{const n=document.querySelector(selector),s=getComputedStyle(n);return{display:s.display,columns:s.gridTemplateColumns,gap:s.gap,padding:s.padding,radius:s.borderRadius,font:s.fontSize,lineHeight:s.lineHeight,width:n.offsetWidth};};return{hero:read('.kt-hero'),poster:read('.kt-poster-art'),heading:read('.kt-hero h1'),contents:read('.kt-page .content-corridor')};};
   const onlineLayout=await page.evaluate(layout);await page.screenshot({path:path.join(DIR,'world-library-'+width+'.png'),fullPage:true});await page.getByRole('button',{name:'Показать эталон коллекции',exact:true}).click();assert.deepEqual(await page.evaluate(layout),onlineLayout,'Online and collection share title geometry and typography');await page.screenshot({path:path.join(DIR,'collection-reference-'+width+'.png'),fullPage:true});await page.close();console.log('PASS source-only catalog entry, automatic all-source search, subset chips and online/save targets at '+width+'px');
  }
  const identity=await browser.newPage({viewport:{width:1280,height:900}});

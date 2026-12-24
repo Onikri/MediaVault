@@ -12,7 +12,7 @@
 
 /* Ranobe on the reading desk (manga-desk.css): the source list opens in the panel. */
 .desk-source-menu .reader-source-list li[data-selected]{background:rgb(var(--desk-accent-rgb,238 60 53)/.16)}
-.desk-source-menu .reader-source-list legend{font-size:12.5px}
+.desk-source-menu .reader-source-list legend{font-size:13px}
 .desk-source-menu>.text-link{justify-self:start;display:inline-flex;align-items:center;gap:6px;font-size:12px}
 .desk-source-menu .ranobe-file{font-size:12px}
 .ranobe-desk .reader-embedded{position:relative!important;inset:auto!important;z-index:1!important;height:var(--desk-height)!important;min-height:0!important;border-radius:0}

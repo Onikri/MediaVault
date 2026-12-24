@@ -19,7 +19,7 @@ _PROFILE_CODES = ','.join("'" + lang + "'" for lang in sorted(PROFILE_LANGUAGES)
 _LANG = "lower(replace(json_extract(spec,'$.source.lang'),'_', '-'))"
 _SCOPE = f"(kind NOT LIKE 'bridge%' OR {_LANG} IS NULL OR substr({_LANG},1,instr({_LANG}||'-','-')-1) IN ({_PROFILE_CODES}))"
 CLAIMABLE=_SCOPE+" AND state IN ('queued','retry','done','partial','stalled') AND due<=?"
-BASE_KINDS=('lib','bridge','remanga','html','omdb','hanime','hanime1','hentaimama','watchhentai','ohentai','hentaihaven','hentaihaven-rule34')
+BASE_KINDS=('lib','bridge','remanga','html','omdb','doramas','hanime','hanime1','hentaimama','watchhentai','ohentai','hentaihaven','hentaihaven-rule34')
 # Per-host request spacing in seconds; LibGroup tolerates a faster pace and
 # slows down again by itself on 429.
 PACE={LIB_HOST:0.6}
@@ -53,7 +53,7 @@ REFRESH_DETAIL=86400
 # walk ~1 450, an OHentai walk ~4 200, a HentaiHaven walk ~1 000 (REST list + each series' episodes), its Rule 34
 # walk ~300 (term dictionaries + clip list): once a week. Project Gutenberg's
 # catalogue feed (one CSV download a run) is read once a week too.
-REFRESH_FIXED={'anilist-trending':3600,'omdb':86400,'hentaimama':7*86400,'watchhentai':7*86400,'ohentai':7*86400,'hentaihaven':7*86400,'hentaihaven-rule34':7*86400,'gutenberg':7*86400}
+REFRESH_FIXED={'anilist-trending':3600,'omdb':86400,'doramas':7*86400,'hentaimama':7*86400,'watchhentai':7*86400,'ohentai':7*86400,'hentaihaven':7*86400,'hentaihaven-rule34':7*86400,'gutenberg':7*86400}
 # Consecutive failures after which a job only retries once a week.
 STALL_AFTER=48
 STALL_RETRY=7*86400
@@ -63,6 +63,7 @@ PURGE_MIN_BATCH=500
 PURGE_HOLD=0.2
 # One failure log line per host per this many seconds.
 LOG_EVERY=60
+COUNT_REFRESH_INTERVAL=300
 log=logging.getLogger('catalogue_indexer')
 # A server error page indexed as a title ("MySQL Fatal Error"). Distinctive
 # technical phrases match at the start; generic ones only as the whole title.
@@ -173,6 +174,7 @@ class Indexer:
         self.store=store;self.clock=clock;self.fetch=fetch or __import__('catalogue_sources').fetch;self.stop=threading.Event();self.threads=[];self.rate={};self.rate_lock=threading.Lock();self.interval=interval;self.turn=0;self.inflight={}
         self.pace={};self.failures={};self.trips={};self.paused={};self.served={};self.bridges=0;self.logged={}
         self.claim_lock=threading.Lock()
+        self.title_counts=({},None)
         with store.lock,store.db:
             store.db.execute('CREATE TABLE IF NOT EXISTS catalogue_jobs(id TEXT PRIMARY KEY,spec TEXT NOT NULL,cursor TEXT NOT NULL,state TEXT NOT NULL,priority INTEGER NOT NULL,due REAL NOT NULL,pages INTEGER NOT NULL DEFAULT 0,records INTEGER NOT NULL DEFAULT 0,attempts INTEGER NOT NULL DEFAULT 0,error TEXT NOT NULL DEFAULT \'\',updated REAL NOT NULL,lease TEXT NOT NULL DEFAULT \'\')')
             store.db.execute('CREATE INDEX IF NOT EXISTS catalogue_jobs_due ON catalogue_jobs(state,due,priority)')
@@ -523,39 +525,56 @@ class Indexer:
         # the worker count, bound the load on each source.
         for i in range(int(os.getenv('MEDIA_VAULT_CATALOGUE_WORKERS','12'))):
             thread=threading.Thread(target=work,daemon=True,name='catalogue-index-'+str(i));self.threads.append(thread);thread.start()
+        thread=threading.Thread(target=self.refresh_title_counts,daemon=True,name='catalogue-title-counts')
+        self.threads.append(thread);thread.start()
+
+    def count_titles(self):
+        from manga_discovery import catalogue_reader
+        with catalogue_reader(self.store) as db:
+            stored=dict(db.execute('SELECT provider,COUNT(*) FROM catalog_titles GROUP BY provider'))
+            other=db.execute('SELECT COUNT(*) FROM content_titles').fetchone()[0]
+        self.title_counts=(stored,sum(stored.values())+other)
+
+    def refresh_title_counts(self):
+        # A full index scan can outlast a browser request on a cold disk.
+        # Keep the most recent total while the next snapshot is being read.
+        while not self.stop.is_set() and not getattr(self.store,'stopping',False):
+            try:
+                self.count_titles()
+            except Exception:
+                log.exception('Could not update catalogue title counts')
+            self.stop.wait(COUNT_REFRESH_INTERVAL)
 
     def status(self):
         from manga_discovery import catalogue_reader
+        stored,indexed=self.title_counts
         with catalogue_reader(self.store) as db:
             rows=[]
             pending_details={domain:count for domain,count in db.execute("SELECT json_extract(spec,'$.domain'),COUNT(*) FROM catalogue_jobs WHERE kind LIKE '%-detail' GROUP BY json_extract(spec,'$.domain')")}
             pending_catalogues={domain:count for domain,count in db.execute("SELECT json_extract(spec,'$.domain'),COUNT(*) FROM catalogue_jobs WHERE kind IN ('html','lib','bridge','remanga') AND json_extract(spec,'$.term') IS NOT NULL AND state IN ('queued','retry','running') GROUP BY json_extract(spec,'$.domain')")}
-            stored=dict(db.execute('SELECT provider,COUNT(*) FROM catalog_titles GROUP BY provider'))
             from catalogue_sources import source_provider
-            for spec,state,pages,records,error,reason,due,expected in db.execute("SELECT spec,state,pages,records,error,reason,due,expected FROM catalogue_jobs WHERE kind IN ('lib','bridge','remanga','html','mirror','unsupported','anilist','kinobox','books','gutenberg','omdb') ORDER BY id"):
+            for spec,state,pages,records,error,reason,due,expected in db.execute("SELECT spec,state,pages,records,error,reason,due,expected FROM catalogue_jobs WHERE kind IN ('lib','bridge','remanga','html','mirror','unsupported','anilist','kinobox','books','gutenberg','omdb','doramas') ORDER BY id"):
                 spec=json.loads(spec)
                 if '-detail' in spec['type'] or spec['type'].endswith('-vocabulary') or spec.get('term'):continue
                 details=pending_details.get(spec['domain'],0)
                 catalogues=pending_catalogues.get(spec['domain'],0)
                 # A stalled job is a slow retry for every status consumer.
                 status='enriching' if state in {'done','partial'} and (details or catalogues) else 'retry' if state=='stalled' else state
-                rows.append({'domain':spec['domain'],'name':spec['name'],'status':status,'pages':pages,'indexed':records,'storedTitles':stored.get(source_provider(spec),0),'expected':expected,'pendingDetails':details,'pendingCatalogues':catalogues,'error':reason or error,'retryAt':due if state in {'retry','stalled'} else None})
+                rows.append({'domain':spec['domain'],'name':spec['name'],'status':status,'pages':pages,'indexed':records,'storedTitles':stored.get(source_provider(spec),0) if indexed is not None else None,'expected':expected,'pendingDetails':details,'pendingCatalogues':catalogues,'error':reason or error,'retryAt':due if state in {'retry','stalled'} else None})
                 if reason:rows[-1]['failure']=error
                 if state=='stalled':rows[-1]['stalled']=True
-                if spec['type'] in {'omdb','gutenberg'} or spec.get('kind')=='ranobe':rows[-1].pop('storedTitles')  # These sources write to content_titles.
+                if spec['type'] in {'omdb','gutenberg','doramas'} or spec.get('kind')=='ranobe':rows[-1].pop('storedTitles')  # These sources write to content_titles.
                 if spec['type']=='mirror':rows[-1]['mirrorOf']=spec['primary']
                 if self.paused.get(host_of(spec),0)>self.clock():rows[-1]['pausedUntil']=self.paused[host_of(spec)]
             by_domain={r['domain']:r for r in rows}
             for row in rows:
                 if row.get('mirrorOf') in by_domain:
                     primary=by_domain[row['mirrorOf']]
-                    for field in ('status','pages','indexed','storedTitles','expected','pendingDetails','pendingCatalogues','retryAt'):row[field]=primary[field]
-            manga=sum(stored.values())
-            other=db.execute('SELECT COUNT(*) FROM content_titles').fetchone()[0]
+                    for field in ('status','pages','indexed','storedTitles','expected','pendingDetails','pendingCatalogues','retryAt'):row[field]=primary.get(field)
             pending=db.execute("SELECT COUNT(*) FROM catalogue_jobs WHERE state IN ('queued','retry','running')").fetchone()[0]
         completed=sum(r['status'] in {'done','unsupported'} for r in rows)
         from tag_merge import status as merge_status
-        return {'state':'running' if pending else 'done','continuous':True,'total':len(rows),'completed':completed,'indexed':manga+other,'pending':pending,'sources':rows,**merge_status()}
+        return {'state':'running' if pending else 'done','continuous':True,'total':len(rows),'completed':completed,'indexed':indexed,'pending':pending,'sources':rows,**merge_status()}
 
 def ensure(store):
     global _service

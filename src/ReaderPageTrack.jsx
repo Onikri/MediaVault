@@ -1,3 +1,4 @@
+import {MOVE,SNAP} from './motion-tokens.js';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
 import {pageAtPosition,pageTrackPoints,pageTrackPosition} from './reader-page-track.js';
@@ -6,7 +7,7 @@ import './reader-page-track.css';
 // One page, one position: the marker shows the page being read (or, in a
 // continuous webtoon, how far down the chapter the reader is). Ticks mark page
 // boundaries; a preview of the page under the pointer follows it.
-const spring={type:'spring',stiffness:520,damping:42,mass:.7};
+const spring=SNAP;
 function PagePreview({page,total,vertical,length,preview,reduce}){
  const [shown,setShown]=useState(null),direction=useRef(1),last=useRef(page),request=useRef(0);
  useEffect(()=>{
@@ -19,7 +20,7 @@ function PagePreview({page,total,vertical,length,preview,reduce}){
  return <motion.div className="reader-page-preview" initial={{opacity:0,scale:.9,[axis]:shift}} animate={{opacity:1,scale:1,[axis]:shift}} exit={{opacity:0,scale:.92,transition:{duration:.14}}} transition={reduce?{duration:0}:spring}>
   {preview&&<motion.div className="reader-page-preview-frame" animate={{width,height}} transition={reduce?{duration:0}:spring}>
    <AnimatePresence initial={false} custom={direction.current}>
-    {shown&&<motion.img key={shown.page} src={shown.url} alt="" draggable={false} initial={reduce?{opacity:0}:{opacity:0,[axis]:direction.current*14,scale:1.04}} animate={{opacity:1,x:0,y:0,scale:1}} exit={reduce?{opacity:0}:{opacity:0,[axis]:-direction.current*10,scale:.98}} transition={reduce?{duration:.1}:{type:'spring',stiffness:420,damping:34}}/>}
+    {shown&&<motion.img key={shown.page} src={shown.url} alt="" draggable={false} initial={reduce?{opacity:0}:{opacity:0,[axis]:direction.current*14,scale:1.04}} animate={{opacity:1,x:0,y:0,scale:1}} exit={reduce?{opacity:0}:{opacity:0,[axis]:-direction.current*10,scale:.98}} transition={reduce?{duration:.1}:MOVE}/>}
    </AnimatePresence>
   </motion.div>}
   <span className="reader-page-hint">Страница {page}</span>

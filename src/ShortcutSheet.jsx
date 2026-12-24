@@ -1,3 +1,4 @@
+import {MOVE} from './motion-tokens.js';
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
@@ -28,7 +29,7 @@ export default function ShortcutHost(){
  },[sheet]);
  function close(){setSheet(null);back.current?.focus?.({preventScroll:true});}
  if(!target)return null;
- const spring=reduce?{duration:.12}:{type:'spring',stiffness:380,damping:32};
+ const spring=reduce?{duration:.12}:MOVE;
  return createPortal(<AnimatePresence>{sheet&&<motion.div key="shortcuts" className="shortcut-scrim" onPointerDown={event=>{if(event.target===event.currentTarget)close();}} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:reduce?.1:.22}}>
   <motion.section ref={panel} tabIndex={-1} className="shortcut-sheet" role="dialog" aria-modal="true" aria-label={'Клавиши: '+sheet.title}
    initial={reduce?{opacity:0}:{opacity:0,y:18,scale:.96,rotateX:8,filter:'blur(8px)'}} animate={{opacity:1,y:0,scale:1,rotateX:0,filter:'blur(0px)'}} exit={reduce?{opacity:0}:{opacity:0,y:10,scale:.98,filter:'blur(6px)'}} transition={spring}>

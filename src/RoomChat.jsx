@@ -1,3 +1,4 @@
+import {SNAP} from './motion-tokens.js';
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
 import {Send,Smile,Reply,Trash2,SmilePlus,X,ArrowDown,Search} from 'lucide-react';
@@ -54,7 +55,7 @@ function Message({m,grouped,me,canDelete,mention,conversation,onReply,onReact,on
    {m.reply&&<button type="button" className="rcx-quote" onClick={()=>onJump(m.reply.id)}><strong>{m.reply.name}</strong><span>{m.reply.text}</span></button>}
    {m.text&&<p className={'rcx-text'+(jumbo?' is-jumbo':'')}><Linkified text={m.text}/></p>}
    {m.gif&&<img className="rcx-gif" src={m.gif.url} width={m.gif.width} height={m.gif.height} alt={m.gif.title||'GIF'} loading="lazy" style={{aspectRatio:m.gif.width+'/'+m.gif.height}}/>}
-   {reactions.length>0&&<div className="rcx-reactions">{reactions.map(([emoji,people])=>{const mine=people.includes(me),names=people.map(id=>conversation.members.find(x=>x.id===id)?.name).filter(Boolean).join(', ');return <motion.button key={emoji} type="button" aria-pressed={mine} title={names} onClick={()=>conversation.react(m.id,emoji)} initial={reduce?false:{scale:.6}} animate={{scale:1}} transition={{type:'spring',stiffness:600,damping:22}}>{emoji}<AnimatePresence mode="popLayout" initial={false}><motion.span key={people.length} initial={reduce?false:{y:-8,opacity:0}} animate={{y:0,opacity:1}} exit={reduce?undefined:{y:8,opacity:0}} transition={{duration:.15}}>{people.length}</motion.span></AnimatePresence></motion.button>;})}</div>}
+   {reactions.length>0&&<div className="rcx-reactions">{reactions.map(([emoji,people])=>{const mine=people.includes(me),names=people.map(id=>conversation.members.find(x=>x.id===id)?.name).filter(Boolean).join(', ');return <motion.button key={emoji} type="button" aria-pressed={mine} title={names} onClick={()=>conversation.react(m.id,emoji)} initial={reduce?false:{scale:.6}} animate={{scale:1}} transition={SNAP}>{emoji}<AnimatePresence mode="popLayout" initial={false}><motion.span key={people.length} initial={reduce?false:{y:-8,opacity:0}} animate={{y:0,opacity:1}} exit={reduce?undefined:{y:8,opacity:0}} transition={{duration:.15}}>{people.length}</motion.span></AnimatePresence></motion.button>;})}</div>}
   </div>
   <div className="rcx-actions" role="toolbar" aria-label="Действия с сообщением" onClick={()=>open&&onToggle(m.id)}>
    {QUICK_REACTIONS.slice(0,4).map(e=><button key={e} type="button" aria-label={'Реакция '+e} onClick={()=>conversation.react(m.id,e)}>{e}</button>)}

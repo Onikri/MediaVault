@@ -359,7 +359,7 @@ class StrictBody(BaseModel):
 @app.get("/health")
 def health():
     return {"application": "MediaVault", "version": 76, "readingPlaces":True, "continuousCatalogue":True, "contentManagement":True, "globalTagPolicy":True, "mangaTagPolicy":True, "mangaCatalogIndex":True, "ranobeDriveText":True, "ranobeDriveAudio":os.path.isfile(os.path.join(os.getenv("MANGA_EXPORT_ASSETS","/app/export-assets"),"narration-export.html")), "mangaDriveTranslation":os.path.isfile(os.path.join(os.getenv("MANGA_EXPORT_ASSETS","/app/export-assets"),"manga-export.html")),"videoChapters":True,"mangaOriginProbe":True,"titleSharing":True, "allohaConnector":True, "catalogSignedFilters":True,"allohaVodCache":True, "geminiVoice":True, "bookLanguageFallback":True, "browserStagedVideo":True, "mangaSearchBackoff":True, "googleKeyPool":True, "ranobeReader":True, "bookReader":True, "lostfilmCatalogue":True, "playerBalancer":True, "ukrainianContent":True, "hikkaMetadata":True, "controlCenter":True, "systemStatus":True, "siteRules":True, "mangaExports":True, "mangaTranslationExport":os.path.isfile(os.path.join(os.getenv("MANGA_EXPORT_ASSETS","/app/export-assets"),"manga-export.html")), "parallelImportWorkers":max(1,min(2,int(os.getenv("IMPORT_WORKERS","2")))), "kodikCatalogue":True, "mangaDiscoveryWorkers":max(1,min(8,int(os.getenv("MANGA_DISCOVERY_WORKERS","8")))), "watchRooms":True, "roomConversation":True, "driveGrantStatus":True, "mangaSourceHealth":True, "progressiveTitleBackgrounds":True, "franchiseSeasons":True, "characterProfiles":True, "progressiveDiscovery":True, "playbackPreparationVersion":2, "chapterThumbnails":True, "nativeTitleBackgrounds":True, "lyricsRelay":True, "animeDiscovery":True, "googleGatewayVersion":5, "googleParallelKeys":6, "mangaGlobalDiscovery":True, "onlinePlayback":True, "mangaLanguages":["ru","uk","en","ja","ko","zh"], "mangaFormats":["manga","manhwa","manhua","comic","rumanga"],"mangaReadingModes":["paged","webtoon"], "readerTranslation":True, "animeMusic":True, "mangaImport":True,"platformRatings":True,"voiceDiscovery": True, "sourceQualities": True, "rememberedDevices": True, "oauthConfigured": bool(client_secret() and PUBLIC_URL.startswith("https://")),
-            "worldCatalogueBrowse": True, "catalogueReadSnapshots": True, "catalogueReleaseStatuses": True, "catalogueAvailability": True, "origin": ORIGIN, "worker": "server", "paidServices": False}
+            "worldCatalogueBrowse": True, "catalogueReadSnapshots": True, "catalogueReleaseStatuses": True, "catalogueAvailability": True, "frameSearch": True, "origin": ORIGIN, "worker": "server", "paidServices": False}
 
 
 @app.post("/auth/session")
@@ -376,6 +376,8 @@ system_status.install(app,owner,lambda:os.getenv("DATA_DIR","/data"),drive_crede
 
 import google_pool
 google_pool.install(app,owner,lambda:store,translator=viewer)
+from frame_search import install as install_frame_search
+install_frame_search(app,owner)
 import video_chapters
 video_chapters.install(app,viewer,os.getenv("DATA_DIR","/data"))
 import gemini_voice
@@ -1091,6 +1093,8 @@ from music_playback import install as install_music_playback
 install_music_playback(app)
 from music_audio import install as install_music_audio
 install_music_audio(app,viewer)
+from music_recognition import install as install_music_recognition
+install_music_recognition(app,viewer)
 from music_lyrics import LyricsRelay,install as install_music_lyrics
 lyrics_relay=LyricsRelay()
 install_music_lyrics(app,viewer,lyrics_relay)

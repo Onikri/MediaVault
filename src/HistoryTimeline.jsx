@@ -1,3 +1,4 @@
+import {GLIDE,MOVE,SNAP} from './motion-tokens.js';
 import {useEffect,useMemo,useRef,useState,useSyncExternalStore} from 'react';
 import {AnimatePresence,LayoutGroup,motion,useReducedMotion,useScroll} from 'motion/react';
 import {BookOpen,Clapperboard,Music2,Play,RotateCcw,Trash2,X} from 'lucide-react';
@@ -67,7 +68,7 @@ export default function HistoryTimeline({recent,onOpen,renderCover,userId,librar
  const hero=entries[0],reading=k=>['manga','ranobe','book'].includes(k);
  const glyph=row=>reading(row.kind)?<BookOpen size={16}/>:row.kind==='music'?<Music2 size={16}/>:<Play size={16}/>;
  const cover=row=>row.item?renderCover(row.item):row.cover||row.mal?<Poster item={{id:row.key,title:row.title,cover:row.cover,kind:row.kind,ids:row.mal?{mal:row.mal}:{}}}/>:<span className="history-poster-empty">{reading(row.kind)?<BookOpen size={22}/>:row.kind==='music'?<Music2 size={22}/>:<Clapperboard size={22}/>}</span>;
- const ink=on=>on&&<motion.span layoutId="ink" className="mv-rail-ink" transition={reduce?{duration:0}:{type:'spring',stiffness:520,damping:40,mass:.8}}/>;
+ const ink=on=>on&&<motion.span layoutId="ink" className="mv-rail-ink" transition={reduce?{duration:0}:SNAP}/>;
  return <div className="mv-railed history-page">
   <nav className="mv-rail history-rail" aria-label="Фильтры истории">
    <span className="mv-rail-kicker">История</span>
@@ -82,8 +83,8 @@ export default function HistoryTimeline({recent,onOpen,renderCover,userId,librar
   </nav>
   <div className="mv-railed-main">
    <header className="mv-rail-head"><span className="mv-rail-kicker">История</span><div className="mv-rail-title" aria-hidden="true"><KineticText text={headline}/></div></header>
-   <AnimatePresence>{stuck&&groups.length>0&&<motion.div className="history-daybar" aria-hidden="true" initial={{y:-70,opacity:0}} animate={{y:0,opacity:1}} exit={{y:-70,opacity:0}} transition={{type:'spring',stiffness:420,damping:36}}><KineticText text={headline}/><small>{shown.length} в истории</small></motion.div>}</AnimatePresence>
-   {hero&&filter==='all'&&kind==='all'&&<motion.button type="button" className="history-hero" onClick={hero.open} initial={reduce?false:{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{type:'spring',stiffness:260,damping:32}}>
+   <AnimatePresence>{stuck&&groups.length>0&&<motion.div className="history-daybar" aria-hidden="true" initial={{y:-70,opacity:0}} animate={{y:0,opacity:1}} exit={{y:-70,opacity:0}} transition={MOVE}><KineticText text={headline}/><small>{shown.length} в истории</small></motion.div>}</AnimatePresence>
+   {hero&&filter==='all'&&kind==='all'&&<motion.button type="button" className="history-hero" onClick={hero.open} initial={reduce?false:{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={GLIDE}>
     {hero.cover&&<img className="history-hero-bg" src={hero.cover} alt=""/>}<span className="history-hero-shade"/>
     <span className="history-hero-poster">{cover(hero)}</span>
     <span className="history-hero-text"><span className="mv-rail-kicker">Продолжить{kindLabel[hero.kind]?' · '+kindLabel[hero.kind]:''}</span><b>{hero.title}</b><small>{hero.meta}</small>
@@ -92,7 +93,7 @@ export default function HistoryTimeline({recent,onOpen,renderCover,userId,librar
    </motion.button>}
    {groups.map(group=><section key={group.label} className="history-day" data-day={group.label} ref={node=>{dayRefs.current[group.label]=node;}}>
     <h2>{group.label}<small>{group.rows.length}</small></h2>
-    <ul><AnimatePresence initial={false}>{group.rows.map((row,i)=><motion.li key={row.key} layout={!reduce} initial={reduce?false:{opacity:0,y:12}} animate={{opacity:1,y:0,transition:{type:'spring',stiffness:260,damping:32,delay:Math.min(i,8)*.04}}} exit={reduce?{opacity:0}:{opacity:0,x:-90,height:0,marginBottom:0,transition:{duration:.3}}}>
+    <ul><AnimatePresence initial={false}>{group.rows.map((row,i)=><motion.li key={row.key} layout={!reduce} initial={reduce?false:{opacity:0,y:12}} animate={{opacity:1,y:0,transition:{...GLIDE,delay:Math.min(i,8)*.04}}} exit={reduce?{opacity:0}:{opacity:0,x:-90,height:0,marginBottom:0,transition:{duration:.3}}}>
      <motion.div className="history-row" drag={reduce?false:'x'} dragConstraints={{left:0,right:0}} dragElastic={{left:.6,right:.08}} dragSnapToOrigin
       onDragStart={()=>{dragged.current=true;}} onDragEnd={(_,info)=>{setTimeout(()=>{dragged.current=false;},0);if(info.offset.x<-110)forget(row);}}>
       {row.cover&&<img className="history-row-bg" src={row.cover} alt=""/>}
@@ -108,7 +109,7 @@ export default function HistoryTimeline({recent,onOpen,renderCover,userId,librar
    </section>)}
    {!shown.length&&<p className="history-empty">В этом разделе истории пока пусто.</p>}
   </div>
-  <AnimatePresence>{undo&&<motion.div className="history-undo" role="status" initial={{y:80,opacity:0}} animate={{y:0,opacity:1}} exit={{y:80,opacity:0}} transition={{type:'spring',stiffness:420,damping:36}}>
+  <AnimatePresence>{undo&&<motion.div className="history-undo" role="status" initial={{y:80,opacity:0}} animate={{y:0,opacity:1}} exit={{y:80,opacity:0}} transition={MOVE}>
    <span>{undo.label}</span><button type="button" onClick={()=>{undo.restore();setUndo(null);}}><RotateCcw size={14}/>Вернуть</button>
   </motion.div>}</AnimatePresence>
  </div>;

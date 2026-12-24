@@ -57,7 +57,7 @@
 .title-share-feedback {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   padding-inline: 7px;
   font: 600 12px/1 var(--font-display, inherit);
   white-space: nowrap;

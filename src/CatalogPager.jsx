@@ -1,3 +1,4 @@
+import {SNAP} from './motion-tokens.js';
 import {useEffect,useState} from 'react';
 import {motion,useReducedMotion} from 'motion/react';
 import {ChevronLeft,ChevronRight} from 'lucide-react';
@@ -21,7 +22,7 @@ export default function CatalogPager({page,pages,hasMore,onPage,label='Стра�
   <button type="button" className="pager-step" disabled={page<=1} onClick={()=>onPage(page-1)} aria-label="Предыдущая страница"><ChevronLeft size={17}/><span>Назад</span></button>
   <ol className="pager-pages">{pageWindow(page,pages,hasMore).map(item=>typeof item==='number'
    ?<li key={item}><button type="button" className={item===page?'is-current':undefined} aria-current={item===page?'page':undefined} aria-label={'Страница '+item} onClick={()=>item!==page&&onPage(item)}>
-     {item===page&&<motion.span layoutId="pager-current" className="pager-current" transition={reduced?{duration:0}:{type:'spring',stiffness:500,damping:38}} aria-hidden="true"/>}
+     {item===page&&<motion.span layoutId="pager-current" className="pager-current" transition={reduced?{duration:0}:SNAP} aria-hidden="true"/>}
      <span>{number.format(item)}</span></button></li>
    :<li key={item} className="pager-gap" aria-hidden="true">…</li>)}</ol>
   <button type="button" className="pager-step" disabled={!canNext} onClick={()=>onPage(page+1)} aria-label="Следующая страница"><span>Дальше</span><ChevronRight size={17}/></button>

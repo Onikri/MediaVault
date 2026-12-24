@@ -8,5 +8,5 @@ export default function CatalogIndexProgress({service}){
   read();const timer=setInterval(read,10000);return()=>{clearInterval(timer);abort.abort();};
  },[service?.server,service?.session?.serverVersion]);
  const active=(value?.sources||[]).filter(row=>['queued','running'].includes(row.status)).length;
- return <p ref={node} className="fine catalog-index-progress" role="status">{value&&<>В индексе источников: {Number(value.indexed).toLocaleString('ru')} карточек{active?' · собираем каталоги: '+active:value.pending?' · уточняем теги найденных карточек':''}</>}</p>;
+ return <p ref={node} className="fine catalog-index-progress" role="status">{value&&(value.indexed==null?'Считаем карточки в индексе…':<>В индексе источников: {Number(value.indexed).toLocaleString('ru')} карточек{active?' · собираем каталоги: '+active:value.pending?' · уточняем теги найденных карточек':''}</>)}</p>;
 }

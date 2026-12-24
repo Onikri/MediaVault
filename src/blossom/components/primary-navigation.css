@@ -42,7 +42,7 @@ html[data-blossom] .blossom-navbar .header-inner::before {
     align-items: center;
     gap: 6px;
     padding-inline: 3px;
-    font: 650 14px/1 var(--font-ui, system-ui);
+    font: 600 14px/1 var(--font-ui, system-ui);
     letter-spacing: 0;
     border-radius: 999px;
     color: var(--section-nav-muted);

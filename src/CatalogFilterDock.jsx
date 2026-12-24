@@ -1,3 +1,4 @@
+import {MOVE,SNAP} from './motion-tokens.js';
 import {filterValues} from './catalog-taxonomy.js';
 import {RollingNumber} from './LibraryRail.jsx';
 import {releaseStatusOptions} from './release-status.js';
@@ -13,7 +14,7 @@ import './catalog-design.css';
 export const TAG_LIMIT=12;
 export const splitTags=filterValues;
 const AGES=[['','Любой возраст'],['under18','До 18 лет'],['adult','18+']];
-const SPRING={type:'spring',stiffness:520,damping:38,mass:.8};
+const SPRING=SNAP;
 const same=(a,b)=>a.toLocaleLowerCase()===b.toLocaleLowerCase();
 const plural=(n,[one,few,many])=>{const t=n%10,h=n%100;return t===1&&h!==11?one:t>=2&&t<=4&&(h<12||h>14)?few:many;};
 
@@ -145,7 +146,7 @@ function VoicePanel({value,onChange,options,disabled}){
 }
 
 const OPEN_KEY='mediavault_filters_open_v1';
-const MORPH={type:'spring',stiffness:420,damping:36,mass:.9};
+const MORPH=MOVE;
 // Whether the filter row is unfolded; wide screens start unfolded, the choice is remembered.
 function useFiltersOpen(){
  const [open,setOpen]=useState(()=>{try{const saved=localStorage.getItem(OPEN_KEY);if(saved==='1'||saved==='0')return saved==='1';}catch{}return matchMedia('(min-width:1025px)').matches;});
@@ -206,7 +207,7 @@ function FilterDrawer({sentinel,stuck,search,items,active,bodyFor,noteOf,onReset
   {createPortal(<AnimatePresence>{open&&<>
    <motion.div key="scrim" className="rail-drawer-scrim" aria-hidden="true" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={close}/>
    <motion.aside key="drawer" role="dialog" aria-modal="true" aria-label="Фильтры" className={'rail-drawer'+(phone?' is-sheet':'')} {...motionProps}
-    transition={reduced?{duration:.15}:{type:'spring',stiffness:380,damping:40}}
+    transition={reduced?{duration:.15}:MOVE}
     drag={phone&&!reduced?'y':false} dragConstraints={{top:0,bottom:0}} dragElastic={{top:0,bottom:.5}} onDragEnd={(_,info)=>{if(info.offset.y>100||info.velocity.y>600)close();}}>
     {phone&&<span className="fdock-grip" aria-hidden="true"/>}
     <div className="rail-drawer-head"><div><span className="rail-drawer-kicker">{title}</span><h2>Фильтры</h2></div><button type="button" className="fdock-close" aria-label="Закрыть фильтры" onClick={close}><X size={18}/></button></div>

@@ -1,0 +1,44 @@
+.song-finder{display:grid;gap:16px;margin-bottom:20px;padding:20px;border-radius:28px;background:linear-gradient(120deg,color-mix(in srgb,var(--color-blossom) 22%,var(--color-canvas-soft)),var(--color-canvas-soft) 62%)}
+.song-finder-head{display:flex;align-items:center;gap:20px}
+.song-finder-text{flex:1;min-width:0}
+.song-finder h3{margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em;color:var(--color-petal)}
+.song-finder p{margin:4px 0 0;font-size:14px;color:var(--color-on-muted)}
+.song-finder-left{font-variant-numeric:tabular-nums}
+.song-finder-mic{--level:0;position:relative;isolation:isolate;display:grid;place-items:center;flex:none;width:72px;height:72px;padding:0;border:0;border-radius:50%;background:var(--color-blossom);color:#fff;cursor:pointer;transition:transform .18s}
+.song-finder-mic:active:not(:disabled){transform:scale(.96)}
+.song-finder-mic:disabled{cursor:default;opacity:.6}
+/* The halo follows the real loudness, so a still halo means the room is silent. */
+.song-finder-mic::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;background:var(--color-blossom);opacity:0;transform:scale(calc(1 + var(--level)*.7))}
+.song-finder[data-phase=listen] .song-finder-mic::before{opacity:.32}
+.song-finder-spin{animation:song-finder-spin 1s linear infinite}
+@keyframes song-finder-spin{to{transform:rotate(360deg)}}
+.song-finder .song-finder-error{margin:0;color:var(--color-blossom-light,var(--color-petal))}
+.song-finder-result{display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px 20px;align-items:center}
+.song-finder-result>img{grid-row:span 2;width:112px;height:112px;border-radius:20px;object-fit:cover}
+.song-finder-song{display:grid;gap:4px;min-width:0}
+.song-finder-song strong{font-size:20px;line-height:1.2;color:var(--color-petal)}
+.song-finder-song span{font-size:16px;color:var(--color-petal)}
+.song-finder-song small{font-size:13px;color:var(--color-on-muted)}
+.song-finder-result:not(:has(>img))>*{grid-column:1/-1}
+.song-finder-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.song-finder-actions a{text-decoration:none}
+.song-finder-saved{font-size:13px;color:var(--color-on-muted)}
+.song-finder-others{grid-column:1/-1;display:grid;gap:2px}
+.song-finder-others h4{margin:4px 0;font-size:13px;font-weight:600;color:var(--color-on-muted)}
+.song-finder-others button{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:40px;padding:0 12px;border:0;border-radius:12px;background:none;color:var(--color-petal);font:500 14px/1.2 var(--font-ui);text-align:left;cursor:pointer}
+.song-finder-others button:hover{background:color-mix(in srgb,var(--color-petal) 7%,transparent)}
+.song-finder-others span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.song-finder-others small{font-size:12px;color:var(--color-on-muted)}
+:is(.song-finder-mic,.song-finder-others button):focus-visible{outline:2px solid var(--color-petal);outline-offset:2px}
+@media (--phone){
+ .song-finder{padding:16px;border-radius:20px}
+ .song-finder-head{flex-wrap:wrap;gap:12px 16px}
+ .song-finder-mic{width:64px;height:64px}
+ .song-finder-text{flex:1 0 calc(100% - 80px)}
+ .song-finder-head>.btn{width:100%}
+ .song-finder-result{grid-template-columns:80px minmax(0,1fr);gap:12px 16px}
+ .song-finder-result>img{grid-row:auto;width:80px;height:80px;border-radius:16px}
+ .song-finder-actions{grid-column:1/-1}
+ .song-finder-others small{display:none}
+}
+@media(prefers-reduced-motion:reduce){.song-finder-spin{animation:none}.song-finder-mic::before{transform:none}}

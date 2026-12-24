@@ -10,7 +10,7 @@
 .reader-rail .reader-control{min-width:44px;min-height:44px;width:44px;height:44px;border-radius:13px;color:inherit}
 .reader-rail .reader-control:hover:not(:disabled){background:var(--rail-hover);color:var(--reader-ink)}
 .reader-rail .reader-control:focus-visible,.reader-rail-dock button:focus-visible,.reader-rail-dock select:focus-visible{outline:2px solid var(--color-blossom,#ee3c35);outline-offset:1px}
-.reader-rail-count{display:flex;flex-direction:column;align-items:center;padding:2px 0 4px;font:650 14px/1.15 var(--font-ui,system-ui);font-variant-numeric:tabular-nums;color:var(--reader-ink);cursor:default}
+.reader-rail-count{display:flex;flex-direction:column;align-items:center;padding:2px 0 4px;font:600 14px/1.15 var(--font-ui,system-ui);font-variant-numeric:tabular-nums;color:var(--reader-ink);cursor:default}
 .reader-rail-count small{font-weight:500;font-size:10.5px;color:var(--rail-ink)}
 .reader-rail-note{margin:0;display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:var(--rail-tint);opacity:.45;font-size:10px;text-align:center}
 .reader-rail-dock{width:100%}
@@ -62,7 +62,7 @@
 @media (prefers-reduced-motion:reduce){.text-reader .ranobe-prose p{transition:none}}
 
 .ranobe-chapter-end{display:flex;justify-content:center;padding:40px 0 30vh}
-.reader-next-chapter{display:grid;gap:4px;justify-items:center;padding:14px 22px;border:0;border-radius:16px;background:var(--rail-tint,#8881);color:var(--reader-ink);font:650 15px/1.2 var(--font-ui,system-ui);cursor:pointer}
+.reader-next-chapter{display:grid;gap:4px;justify-items:center;padding:14px 22px;border:0;border-radius:16px;background:var(--rail-tint,#8881);color:var(--reader-ink);font:600 15px/1.2 var(--font-ui,system-ui);cursor:pointer}
 .reader-next-chapter small{font-weight:500;font-size:12.5px;color:color-mix(in srgb,var(--reader-ink) 60%,var(--reader-paper))}
 .reader-next-chapter:hover{background:color-mix(in srgb,var(--reader-ink) 12%,var(--reader-paper))}
 

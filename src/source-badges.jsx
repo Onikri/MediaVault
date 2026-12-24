@@ -10,6 +10,8 @@ const SOURCES=[
   ['aniboom',/aniboom/i,'Aniboom',330],
   ['kinopoisk',/kinopoisk|кинопоиск|\bkp\b/i,'Кинопоиск',38],
   ['collaps',/collaps|коллапс/i,'Collaps',180],
+  ['veoveo',/veoveo/i,'Veoveo',250],
+  ['ashdi',/ashdi/i,'Ashdi',45],
   ['vibix',/vibix/i,'Vibix',290],
   ['lumex',/lumex|lumix/i,'Lumex',55],
   ['turbo',/turbo/i,'Turbo',0],

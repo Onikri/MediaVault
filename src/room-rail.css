@@ -22,21 +22,21 @@
 .rc .rc-round.is-leave{background:#f08a7a1f;color:#f6a294}
 .rc .rc-round.is-leave:hover{background:#f08a7a38}
 
-.rc-card{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:10px 12px;border-radius:14px;background:#ffffff0d}
+.rc-card{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:10px 12px;border-radius:16px;background:#ffffff0d}
 .rc-card-text{display:grid;min-width:0}
-.rc-card-text strong{font-size:14px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-card-text strong{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rc-card-text strong small{font-weight:500;color:var(--rc-muted,#a3a3aa)}
 .rc-card-text span{font-size:12px;color:var(--rc-muted,#a3a3aa)}
 .rc .rc-card-close,.rc .rc-settings-head button{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:8px;background:none;color:var(--rc-muted,#a3a3aa);cursor:pointer}
 .rc .rc-card-close:hover,.rc .rc-settings-head button:hover{background:#ffffff14;color:#fff}
-.rc-card-volume{grid-column:1 / -1;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--rc-muted,#a3a3aa)}
+.rc-card-volume{grid-column:1 / -1;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--rc-muted,#a3a3aa)}
 .rc-card-volume input{flex:1;accent-color:var(--color-blossom,#ee3c35)}
 .rc-card-volume output{width:36px;text-align:right;font-variant-numeric:tabular-nums}
 
-.rc-settings-sheet{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;gap:10px;padding:2px 2px 0;overflow-y:auto;border-radius:14px;background:var(--rc-sheet,#1a1a1c);scrollbar-width:thin}
+.rc-settings-sheet{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;gap:8px;padding:2px 2px 0;overflow-y:auto;border-radius:16px;background:var(--rc-sheet,#1a1a1c);scrollbar-width:thin}
 html[data-blossom] .rc-settings-sheet{--rc-sheet:var(--color-canvas-soft,#131316)}
 .rc-settings-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.rc-settings-head strong{font-size:15px;font-weight:650}
+.rc-settings-head strong{font-size:16px;font-weight:600}
 .rc-settings-sheet .rc-settings{flex:none}
 
 @media(pointer:coarse){.rc-round,.rc-rail-member>button{width:44px;height:44px}}

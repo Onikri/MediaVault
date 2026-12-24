@@ -11,7 +11,7 @@ html[data-blossom] .blossom-search-dialog.morph-search-dialog{
 html[data-blossom] .morph-search-dialog,.morph-search-dialog *{box-sizing:border-box}
 html[data-blossom] .morph-search-bar{
  position:relative;z-index:2;flex:0 0 auto;max-width:100%;min-width:0;
- display:flex;align-items:center;justify-content:stretch;gap:9px;
+ display:flex;align-items:center;justify-content:stretch;gap:8px;
  padding:0 10px 0 16px;border-radius:28px;
  border:1px solid rgba(246,246,255,.085);
  background:rgba(34,35,43,.55);
@@ -23,18 +23,18 @@ html[data-blossom] .morph-search-bar>.morph-search-icon{color:#a5a5b3;flex:none}
 html[data-blossom] .morph-search-bar input{
  flex:1;min-width:96px;width:100%;max-width:100%;height:38px;margin:0;padding:0;border:0;
  background:none !important;box-shadow:none !important;outline:0 !important;color:#f2f2f5;font-size:16px;
- font-weight:450;line-height:1.4;font-family:inherit;
+ font-weight:500;line-height:1.4;font-family:inherit;
 }
 html[data-blossom] .morph-search-bar input::placeholder{color:#a3a4b2;opacity:1}
 html[data-blossom] .morph-search-bar kbd,.morph-search-footer kbd{
- white-space:nowrap;font:500 10px/1.4 ui-monospace,SFMono-Regular,monospace;
- padding:3px 5px;color:#a1a1ad;border-radius:6px;border:1px solid rgba(255,255,255,.10);
+ white-space:nowrap;font:500 11px/1.4 ui-monospace,SFMono-Regular,monospace;
+ padding:3px 5px;color:#a1a1ad;border-radius:8px;border:1px solid rgba(255,255,255,.10);
 }
 html[data-blossom] .morph-search-bar>button{width:30px;min-width:30px;height:30px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;color:#a4a5b2;background:transparent;cursor:pointer}
 html[data-blossom] .morph-search-bar>button:hover{background:rgba(255,255,255,.1);color:#f4f4f5}
 html[data-blossom] .morph-search-chips{display:flex;flex:0 1 auto;align-items:center;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none;max-width:58%}
 html[data-blossom] .morph-search-chips::-webkit-scrollbar{display:none}
-html[data-blossom] .morph-search-token{display:flex;align-items:center;gap:3px;height:34px;padding:0 4px 0 12px;flex:none;border-radius:100px;background:rgba(255,255,255,.075);font-size:13px;white-space:nowrap;max-width:176px}
+html[data-blossom] .morph-search-token{display:flex;align-items:center;gap:2px;height:34px;padding:0 4px 0 12px;flex:none;border-radius:999px;background:rgba(255,255,255,.075);font-size:13px;white-space:nowrap;max-width:176px}
 html[data-blossom] .morph-search-token.is-marked{box-shadow:inset 0 0 0 2px rgba(255,255,255,.32);background:rgba(255,255,255,.13)}
 html[data-blossom] .morph-search-token>span{max-width:132px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-blossom] .morph-search-token button{display:grid;place-items:center;width:27px;height:27px;min-width:27px;padding:0;border:0;background:none;border-radius:50%;color:#a2a2b0}
@@ -50,7 +50,7 @@ html[data-blossom] .morph-search-panel{
 html[data-blossom] .morph-search-panel-content{padding:8px;width:100%;max-height:calc(100dvh - 132px);display:flex;flex-direction:column;min-width:0;overflow:hidden}
 html[data-blossom] .morph-search-panel-rows{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 html[data-blossom] .morph-search-panel-heading{display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 12px;flex:none;font-size:12px;font-weight:500;color:#a5a6b3}
-html[data-blossom] .morph-search-panel-heading button{font:500 12px inherit;background:none;border:0;border-radius:7px;color:#a5a6b3;padding:4px 7px;cursor:pointer}
+html[data-blossom] .morph-search-panel-heading button{font:500 12px inherit;background:none;border:0;border-radius:8px;color:#a5a6b3;padding:4px 7px;cursor:pointer}
 html[data-blossom] .morph-search-panel-heading button:hover{color:#fff}
 html[data-blossom] .morph-search-suggestion-list{max-height:min(20rem,45vh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 2px}
 html[data-blossom] .morph-search-suggestion{display:flex;align-items:center;position:relative;gap:12px;width:100%;height:44px;padding:0 12px;border:0;border-radius:16px;cursor:pointer;text-align:left;overflow:hidden;color:#f3f3f5;background:none;font-size:14px}
@@ -59,30 +59,30 @@ html[data-blossom] .morph-search-suggestion>span:not(.morph-search-suggestion-hi
 html[data-blossom] .morph-search-suggestion-highlight{position:absolute;inset:0;border-radius:16px;background:rgba(255,255,255,.065)}
 html[data-blossom] .morph-search-remove-recent{display:grid;flex:0 0 27px !important;place-items:center;width:27px;height:27px;border-radius:50%;cursor:pointer}
 html[data-blossom] .morph-search-remove-recent:hover{background:rgba(255,255,255,.12)}
-html[data-blossom] .morph-search-filters{display:flex;gap:5px;align-items:center;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:11px 7px 9px;margin-top:6px;border-top:1px solid rgba(255,255,255,.055);border-bottom:1px solid rgba(255,255,255,.055)}
+html[data-blossom] .morph-search-filters{display:flex;gap:6px;align-items:center;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:11px 7px 9px;margin-top:6px;border-top:1px solid rgba(255,255,255,.055);border-bottom:1px solid rgba(255,255,255,.055)}
 html[data-blossom] .morph-search-filters::-webkit-scrollbar{display:none}
 html[data-blossom] .morph-search-chip{position:relative;flex:none;height:30px;padding:6px 11px;border:0;border-radius:999px;white-space:nowrap;font-size:11px;font-weight:600;background:transparent;color:#a4a5b2;cursor:pointer}
 html[data-blossom] .morph-search-chip span:last-child{position:relative;z-index:1}
 html[data-blossom] .morph-search-chip[aria-pressed=true]{color:#fff}
-html[data-blossom] .morph-search-chip-active{position:absolute;inset:0;border-radius:100px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.065)}
+html[data-blossom] .morph-search-chip-active{position:absolute;inset:0;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.065)}
 html[data-blossom] .morph-search-results{padding-top:5px}
 html[data-blossom] .morph-search-results-list{max-height:min(32vh,360px);overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:0 3px}
-html[data-blossom] .morph-search-result{display:flex;align-items:center;gap:11px;width:100%;min-height:63px;padding:7px 9px;border:0;border-radius:16px;color:#f1f1f4;background:none;text-align:left;cursor:pointer}
+html[data-blossom] .morph-search-result{display:flex;align-items:center;gap:12px;width:100%;min-height:63px;padding:7px 9px;border:0;border-radius:16px;color:#f1f1f4;background:none;text-align:left;cursor:pointer}
 html[data-blossom] .morph-search-result:hover,html[data-blossom] .morph-search-result.is-active{background:rgba(255,255,255,.065)}
-html[data-blossom] .morph-search-poster{flex:0 0 36px;width:36px;height:50px;border-radius:7px;overflow:hidden;background:rgba(255,255,255,.08)}
+html[data-blossom] .morph-search-poster{flex:0 0 36px;width:36px;height:50px;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.08)}
 html[data-blossom] .morph-search-poster img{width:100%;height:100%;object-fit:cover}
-html[data-blossom] .morph-search-result-meta{display:flex;flex-direction:column;min-width:0;flex:1;gap:5px}
-html[data-blossom] .morph-search-result-meta strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:650}
+html[data-blossom] .morph-search-result-meta{display:flex;flex-direction:column;min-width:0;flex:1;gap:6px}
+html[data-blossom] .morph-search-result-meta strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}
 html[data-blossom] .morph-search-result-meta strong strong,.morph-search-suggestion strong{font-weight:800}
 html[data-blossom] .morph-search-result-meta small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:11px;color:#a9aab5}
 html[data-blossom] .morph-search-result>svg:last-child{flex:none;color:#a4a5b3}
 html[data-blossom] .morph-search-empty{margin:0;padding:16px 13px;color:#a9aab5;font-size:13px;line-height:1.5}
 html[data-blossom] .morph-search-progress{padding:6px 12px;color:#a9aab5;font-size:12px}
-html[data-blossom] .morph-search-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:37px;padding:7px 12px 4px;border-top:1px solid rgba(255,255,255,.055);font-size:10px;color:#aaaab5}
+html[data-blossom] .morph-search-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:37px;padding:7px 12px 4px;border-top:1px solid rgba(255,255,255,.055);font-size:11px;color:#aaaab5}
 html[data-blossom] .morph-search-footer button{display:inline-flex;align-items:center;gap:4px;min-width:max-content;border:0;background:none;color:#dedee6;font-size:11px;cursor:pointer}
 html[data-blossom] .morph-search-spinner{flex:none;color:#b9baca;animation:morph-search-spin 1s linear infinite}
 @keyframes morph-search-spin{to{transform:rotate(360deg)}}
-@media (--phone){html[data-blossom] .blossom-search-dialog.morph-search-dialog{max-width:calc(100vw - 24px)}html[data-blossom] .morph-search-bar{padding-left:12px;gap:6px}html[data-blossom] .morph-search-bar input{font-size:14px;min-width:65px}html[data-blossom] .morph-search-footer{font-size:9px}html[data-blossom] .morph-search-footer kbd{display:none}}
+@media (--phone){html[data-blossom] .blossom-search-dialog.morph-search-dialog{max-width:calc(100vw - 24px)}html[data-blossom] .morph-search-bar{padding-left:12px;gap:6px}html[data-blossom] .morph-search-bar input{font-size:14px;min-width:65px}html[data-blossom] .morph-search-footer{font-size:11px}html[data-blossom] .morph-search-footer kbd{display:none}}
 @media(prefers-reduced-motion:reduce){html[data-blossom] .morph-search-spinner{animation:none}}
 
 /* The reference MorphingSearchChips glass is deliberately translucent, not
@@ -131,7 +131,7 @@ html[data-blossom] .morph-search-bar .morph-search-token{background:color-mix(in
 
 .morph-search-panel{width:100%}
 
-html[data-blossom] .morph-search-bar{overflow:hidden;flex-shrink:0;padding:0 10px 0 45px;border-radius:19px}
+html[data-blossom] .morph-search-bar{overflow:hidden;flex-shrink:0;padding:0 10px 0 45px;border-radius:20px}
 html[data-blossom] .morph-search-bar>.morph-search-icon{position:absolute;left:16px;top:10px;width:18px;height:18px;display:grid;place-items:center}
 html[data-blossom] .is-closing .morph-search-bar{padding:0}
 html[data-blossom] .morph-search-bar>:not(.morph-search-icon){transition:opacity .12s}

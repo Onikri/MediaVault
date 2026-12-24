@@ -1,3 +1,4 @@
+import {GLIDE} from './motion-tokens.js';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {motion,useReducedMotion} from 'motion/react';
 import {ChevronDown} from 'lucide-react';
@@ -24,7 +25,7 @@ export default function Fold({limit=640,phoneLimit=limit,label='Показать
   setOpen(!open);
  }
  return <div ref={root} className={'fold '+className} data-folded={closed||undefined}>
-  <motion.div className="fold-body" initial={false} animate={{height:closed?cap:full||'auto'}} transition={reduce?{duration:0}:{type:'spring',stiffness:150,damping:24,mass:.9}}>
+  <motion.div className="fold-body" initial={false} animate={{height:closed?cap:full||'auto'}} transition={reduce?{duration:0}:GLIDE}>
    <div ref={inner}>{children}</div>
   </motion.div>
   {folds&&<button type="button" className="fold-toggle" aria-expanded={open} onClick={toggle}><span>{open?'Свернуть':label}</span><ChevronDown size={16} aria-hidden="true"/></button>}
