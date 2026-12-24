@@ -42,10 +42,10 @@ export const GLYPHS = [
       <circle className="mi-accent hub" cx="96" cy="96" r="8"/>
     </g>,
     intro: (tl, q) => tl
-      .from(q('.petal'), {scale: 0, rotation: -50, transformOrigin: '50% 100%', duration: .7, stagger: .07, ease: 'back.out(2)'}, .3)
-      .from(q('.hub'), {scale: 0, transformOrigin: '50% 50%', duration: .45, ease: 'back.out(3)'}, .75),
+      .from(q('.petal'), {scale: 0, rotation: -50, transformOrigin: '50% 100%', duration: .7, stagger: .07, ease: 'back.out(1.2)'}, .3)
+      .from(q('.hub'), {scale: 0, transformOrigin: '50% 50%', duration: .45, ease: 'back.out(1.2)'}, .75),
     hover: q => gsap.timeline()
-      .to(q('.blossom'), {rotation: 72, svgOrigin: '96 96', duration: .7, ease: 'back.out(2.2)'})
+      .to(q('.blossom'), {rotation: 72, svgOrigin: '96 96', duration: .7, ease: 'back.out(1.2)'})
       .to(q('.hub'), {scale: 1.5, transformOrigin: '50% 50%', duration: .18, yoyo: true, repeat: 1, ease: 'power2.out'}, 0)
       .set(q('.blossom'), {rotation: 0})
   },
@@ -63,18 +63,18 @@ export const GLYPHS = [
     </>,
     intro: (tl, q) => tl
       .from(q('.body'), {scaleY: 0, transformOrigin: '50% 100%', duration: .5, ease: 'power3.out'}, .3)
-      .from(q('.roof'), {y: -46, opacity: 0, duration: .75, ease: 'bounce.out'}, .42)
+      .from(q('.roof'), {y: -46, opacity: 0, duration: .75, ease: 'power3.out'}, .42)
       .to(q('.roof'), {scaleX: 1.06, scaleY: .9, transformOrigin: '50% 100%', duration: .09, yoyo: true, repeat: 1, ease: 'power1.out'}, .78)
-      .from(q('.doorway'), {scaleY: 0, transformOrigin: '50% 100%', duration: .4, ease: 'back.out(2)'}, .75)
+      .from(q('.doorway'), {scaleY: 0, transformOrigin: '50% 100%', duration: .4, ease: 'back.out(1.2)'}, .75)
       .from(q('.shoji'), {x: 11, opacity: 0, duration: .5, ease: 'power3.out'}, .9)
-      .from(q('.crest'), {scale: 0, rotation: -144, transformOrigin: '50% 50%', duration: .7, ease: 'back.out(2)'}, 1)
+      .from(q('.crest'), {scale: 0, rotation: -144, transformOrigin: '50% 50%', duration: .7, ease: 'back.out(1.2)'}, 1)
       .set(q('.glow'), {opacity: 0}, 0),
     hover: q => gsap.timeline()
       .to(q('.shoji'), {x: 11, duration: .3, ease: 'power2.inOut'})
       .fromTo(q('.glow'), {opacity: 0, scaleY: 0, transformOrigin: '50% 100%'}, {opacity: 1, scaleY: 1, duration: .3, ease: 'power2.out', immediateRender: false}, .12)
       .to(q('.roof'), {y: -7, duration: .16, ease: 'power2.out'}, .1)
-      .to(q('.roof'), {y: 0, duration: .55, ease: 'bounce.out'}, .26)
-      .to(q('.crest'), {rotation: 72, transformOrigin: '50% 50%', duration: .7, ease: 'back.out(2.2)'}, .1)
+      .to(q('.roof'), {y: 0, duration: .55, ease: 'power3.out'}, .26)
+      .to(q('.crest'), {rotation: 72, transformOrigin: '50% 50%', duration: .7, ease: 'back.out(1.2)'}, .1)
       .to(q('.glow'), {opacity: 0, duration: .35, ease: 'power1.in'}, .85)
       .to(q('.shoji'), {x: 0, duration: .4, ease: 'power2.inOut'}, .85)
       .set(q('.crest'), {rotation: 0})
@@ -93,12 +93,12 @@ export const GLYPHS = [
     </>,
     intro: (tl, q) => tl
       .fromTo(q('.shelf'), {drawSVG: '50% 50%'}, {drawSVG: '0% 100%', duration: .5, ease: 'power2.out'}, .3)
-      .from(q('.book'), {y: -70, opacity: 0, duration: .75, stagger: .08, ease: 'bounce.out'}, .35)
-      .from(q('.lean'), {rotation: 14, y: -70, opacity: 0, transformOrigin: '100% 100%', duration: .85, ease: 'bounce.out'}, .6)
-      .from(q('.mark'), {scale: 0, transformOrigin: '50% 100%', duration: .4, ease: 'back.out(3)'}, 1.1),
+      .from(q('.book'), {y: -70, opacity: 0, duration: .75, stagger: .08, ease: 'power3.out'}, .35)
+      .from(q('.lean'), {rotation: 14, y: -70, opacity: 0, transformOrigin: '100% 100%', duration: .85, ease: 'power3.out'}, .6)
+      .from(q('.mark'), {scale: 0, transformOrigin: '50% 100%', duration: .4, ease: 'back.out(1.2)'}, 1.1),
     hover: q => gsap.timeline()
       .to(q('.lean'), {rotation: 14, transformOrigin: '100% 100%', duration: .28, ease: 'power2.out'})
-      .to(q('.lean'), {rotation: 0, duration: .7, ease: 'bounce.out'})
+      .to(q('.lean'), {rotation: 0, duration: .7, ease: 'power3.out'})
       .to(q('.book'), {y: -6, stagger: .05, duration: .15, yoyo: true, repeat: 1, ease: 'power1.out'}, 0)
   },
   {
@@ -109,11 +109,11 @@ export const GLYPHS = [
     </>,
     intro: (tl, q) => tl
       .fromTo(q('.tray'), {drawSVG: '50% 50%'}, {drawSVG: '0% 100%', duration: .6, ease: 'power2.out'}, .3)
-      .from(q('.drop'), {y: -60, x: 14, rotation: -60, opacity: 0, transformOrigin: '50% 0%', duration: 1, ease: 'bounce.out'}, .45)
+      .from(q('.drop'), {y: -60, x: 14, rotation: -60, opacity: 0, transformOrigin: '50% 0%', duration: 1, ease: 'power3.out'}, .45)
       .to(q('.tray'), {scaleY: .9, transformOrigin: '50% 100%', duration: .1, yoyo: true, repeat: 1}, .95),
     hover: q => gsap.timeline()
       .to(q('.drop'), {y: -16, rotation: 18, transformOrigin: '50% 0%', duration: .25, ease: 'power2.out'})
-      .to(q('.drop'), {y: 0, rotation: 0, duration: .7, ease: 'bounce.out'})
+      .to(q('.drop'), {y: 0, rotation: 0, duration: .7, ease: 'power3.out'})
       .to(q('.tray'), {scaleY: .92, transformOrigin: '50% 100%', duration: .1, yoyo: true, repeat: 1}, .45)
   },
   {
@@ -129,7 +129,7 @@ export const GLYPHS = [
     </>,
     intro: (tl, q) => tl
       .fromTo(q('.arc'), {drawSVG: '100% 100%'}, {drawSVG: '0% 100%', duration: .8, ease: 'power2.inOut'}, .3)
-      .from(q('.arrow'), {scale: 0, transformOrigin: '50% 0%', duration: .35, ease: 'back.out(3)'}, 1)
+      .from(q('.arrow'), {scale: 0, transformOrigin: '50% 0%', duration: .35, ease: 'back.out(1.2)'}, 1)
       .from(q('.hands'), {rotation: 300, svgOrigin: '96 96', duration: 1.1, ease: 'power3.out'}, .35)
       .from(q('.hub'), {scale: 0, transformOrigin: '50% 50%', duration: .3}, .4),
     hover: q => gsap.timeline()
@@ -146,11 +146,11 @@ export const GLYPHS = [
     </>,
     intro: (tl, q) => tl
       .from(q('.body'), {y: 24, opacity: 0, duration: .55, ease: 'power3.out'}, .3)
-      .from(q('.head'), {scale: 0, transformOrigin: '50% 50%', duration: .5, ease: 'back.out(2.5)'}, .45)
-      .from(q('.pin'), {scale: 0, rotation: -144, transformOrigin: '50% 14px', duration: .7, ease: 'back.out(2)'}, .7),
+      .from(q('.head'), {scale: 0, transformOrigin: '50% 50%', duration: .5, ease: 'back.out(1.2)'}, .45)
+      .from(q('.pin'), {scale: 0, rotation: -144, transformOrigin: '50% 14px', duration: .7, ease: 'back.out(1.2)'}, .7),
     hover: q => gsap.timeline()
       .to(q('.head'), {y: -6, duration: .18, ease: 'power2.out', yoyo: true, repeat: 1})
-      .to(q('.pin'), {rotation: 72, transformOrigin: '50% 14px', duration: .7, ease: 'back.out(2.5)'}, 0)
+      .to(q('.pin'), {rotation: 72, transformOrigin: '50% 14px', duration: .7, ease: 'back.out(1.2)'}, 0)
       .set(q('.pin'), {rotation: 0})
   },
   {
@@ -166,7 +166,7 @@ export const GLYPHS = [
       .fromTo(q('.line'), {drawSVG: '100% 100%'}, {drawSVG: '0% 100%', duration: .35, stagger: .06, ease: 'power2.out'}, .55),
     hover: q => gsap.timeline()
       .to(q('.play'), {x: 10, duration: .16, ease: 'power2.in'})
-      .to(q('.play'), {x: 0, duration: .6, ease: 'elastic.out(1,.35)'})
+      .to(q('.play'), {x: 0, duration: .6, ease: 'power3.out'})
       .fromTo(q('.line'), {drawSVG: '100% 100%'}, {drawSVG: '0% 100%', duration: .35, stagger: .05, ease: 'power2.out', immediateRender: false}, .1)
   },
   {
@@ -179,8 +179,8 @@ export const GLYPHS = [
       {[76, 96, 116].map(x => <circle key={x} className="mi-cut dot" cx={x} cy="88" r="6.5"/>)}
     </>,
     intro: (tl, q) => tl
-      .from(q('.bubble'), {scale: 0, transformOrigin: '25% 100%', duration: .8, ease: 'elastic.out(1,.55)'}, .3)
-      .from(q('.dot'), {scale: 0, transformOrigin: '50% 50%', stagger: .08, duration: .35, ease: 'back.out(3)'}, .7),
+      .from(q('.bubble'), {scale: 0, transformOrigin: '25% 100%', duration: .8, ease: 'power3.out'}, .3)
+      .from(q('.dot'), {scale: 0, transformOrigin: '50% 50%', stagger: .08, duration: .35, ease: 'back.out(1.2)'}, .7),
     hover: q => gsap.timeline()
       .to(q('.dot'), {y: -8, duration: .16, stagger: .09, ease: 'power2.out', yoyo: true, repeat: 1})
       .to(q('.bubble'), {scale: 1.05, transformOrigin: '25% 100%', duration: .16, yoyo: true, repeat: 1}, 0)
@@ -199,7 +199,7 @@ export const GLYPHS = [
       .from(q('.pl'), {scaleX: 0, transformOrigin: '100% 50%', duration: .6, ease: 'power3.out'}, .3)
       .from(q('.pr'), {scaleX: 0, transformOrigin: '0% 50%', duration: .6, ease: 'power3.out'}, .3)
       .fromTo(q('.lines'), {drawSVG: '0%'}, {drawSVG: '100%', duration: .5, stagger: .12, ease: 'power2.out'}, .7)
-      .from(q('.ribbon'), {scaleY: 0, transformOrigin: '50% 0%', duration: .6, ease: 'elastic.out(1,.45)'}, .8)
+      .from(q('.ribbon'), {scaleY: 0, transformOrigin: '50% 0%', duration: .6, ease: 'power3.out'}, .8)
       .add(pageFlip(q), 1.15),
     hover: q => gsap.timeline()
       .add(pageFlip(q))
@@ -215,10 +215,10 @@ export const GLYPHS = [
     </g>,
     intro: (tl, q) => tl
       .from(q('.bk'), {scaleX: 0, transformOrigin: '0% 50%', duration: .6, ease: 'power3.out'}, .3)
-      .from(q('.mark'), {scaleY: 0, transformOrigin: '50% 0%', duration: .7, ease: 'elastic.out(1,.45)'}, .75),
+      .from(q('.mark'), {scaleY: 0, transformOrigin: '50% 0%', duration: .7, ease: 'power3.out'}, .75),
     hover: q => gsap.timeline()
       .to(q('.mark'), {scaleY: 1.25, transformOrigin: '50% 0%', duration: .18, ease: 'power2.out'})
-      .to(q('.mark'), {scaleY: 1, duration: .6, ease: 'elastic.out(1,.35)'})
+      .to(q('.mark'), {scaleY: 1, duration: .6, ease: 'power3.out'})
       .to(q('.bk'), {rotation: -5, transformOrigin: '50% 100%', duration: .18, yoyo: true, repeat: 1, ease: 'power1.inOut'}, 0)
   },
   {
@@ -229,11 +229,11 @@ export const GLYPHS = [
       <g className="note"><path className="mi-stroke" d="M127 114V62" strokeWidth="8"/><ellipse className="mi-ink" cx="115" cy="116" rx="15" ry="11" transform="rotate(-20 115 116)"/></g>
     </g>,
     intro: (tl, q) => tl
-      .from(q('.note'), {y: -50, opacity: 0, stagger: .14, duration: .8, ease: 'bounce.out'}, .3)
+      .from(q('.note'), {y: -50, opacity: 0, stagger: .14, duration: .8, ease: 'power3.out'}, .3)
       .from(q('.beam'), {scaleX: 0, transformOrigin: '0% 50%', duration: .5, ease: 'power3.out'}, .75),
     hover: q => gsap.timeline()
       .to(q('.notes'), {y: -8, rotation: -7, svgOrigin: '96 130', duration: .18, ease: 'power2.out'})
-      .to(q('.notes'), {y: 0, rotation: 0, duration: .75, ease: 'elastic.out(1,.32)'})
+      .to(q('.notes'), {y: 0, rotation: 0, duration: .75, ease: 'power3.out'})
   },
   {
     id: 'bell', label: 'Уведомления',
@@ -244,8 +244,8 @@ export const GLYPHS = [
       <g transform="translate(96 132)"><g className="clapper"><circle className="mi-accent" r="10"/></g></g>
     </g>,
     intro: (tl, q) => tl
-      .from(q('.dome'), {scaleY: 0, transformOrigin: '50% 100%', duration: .55, ease: 'back.out(2)'}, .3)
-      .from(q('.clapper'), {scale: 0, duration: .4, ease: 'back.out(3)'}, .7),
+      .from(q('.dome'), {scaleY: 0, transformOrigin: '50% 100%', duration: .55, ease: 'back.out(1.2)'}, .3)
+      .from(q('.clapper'), {scale: 0, duration: .4, ease: 'back.out(1.2)'}, .7),
     hover: q => gsap.timeline()
       .to(q('.bell'), {keyframes: [{rotation: 14}, {rotation: -11}, {rotation: 7}, {rotation: -4}, {rotation: 0}], svgOrigin: '96 44', duration: .9, ease: 'power1.inOut'})
       .to(q('.clapper'), {keyframes: [{x: -6}, {x: 6}, {x: -3}, {x: 0}], duration: .8, ease: 'power1.inOut'}, .05)
@@ -261,13 +261,13 @@ export const GLYPHS = [
       <g transform="translate(96 96) rotate(45)"><g className="spark" opacity="0"><SmallBlossom/></g></g>
     </g>,
     intro: (tl, q) => tl
-      .from(q('.l1'), {x: -50, opacity: 0, duration: .7, ease: 'back.out(2)'}, .3)
-      .from(q('.l2'), {x: 50, opacity: 0, duration: .7, ease: 'back.out(2)'}, .36)
+      .from(q('.l1'), {x: -50, opacity: 0, duration: .7, ease: 'back.out(1.2)'}, .3)
+      .from(q('.l2'), {x: 50, opacity: 0, duration: .7, ease: 'back.out(1.2)'}, .36)
       .fromTo(q('.spark'), {opacity: 1, scale: .3}, {opacity: 0, scale: 1.5, transformOrigin: '50% 50%', duration: .6, ease: 'power2.out', immediateRender: false}, .8),
     hover: q => gsap.timeline()
       .to(q('.l1'), {x: -8, duration: .18, ease: 'power2.out'})
       .to(q('.l2'), {x: 8, duration: .18, ease: 'power2.out'}, 0)
-      .to(q('.link'), {x: 0, duration: .6, ease: 'elastic.out(1,.4)'}, .18)
+      .to(q('.link'), {x: 0, duration: .6, ease: 'power3.out'}, .18)
       .fromTo(q('.spark'), {opacity: 1, scale: .3}, {opacity: 0, scale: 1.5, transformOrigin: '50% 50%', duration: .6, ease: 'power2.out', immediateRender: false}, .2)
   }
 ];

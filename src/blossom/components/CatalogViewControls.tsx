@@ -1,3 +1,4 @@
+import {SNAP} from '../../motion-tokens.js';
 import {useId} from 'react';
 import {LayoutGroup,motion} from 'motion/react';
 
@@ -12,7 +13,7 @@ export function CatalogViewControls({value,onChange,collection=false}:{value:str
  const id=useId();
  return <LayoutGroup id={'views'+id}><div className={'catalog-views'+(collection?' library-layouts':'')} role="group" aria-label={collection?'Вид библиотеки':'Вид каталога'}>
   {[['grid',collection?'Плитки':'Крупные карточки'],['compact',collection?'Маленькие плитки':'Небольшие карточки'],['list','Список'],['table','Таблица']].map(([key,label])=><button key={key} type="button" title={label} aria-label={label} aria-pressed={value===key} onClick={()=>onChange(key)}>
-   {value===key&&<motion.span layoutId="lit" className="catalog-views-lit" transition={{type:'spring',stiffness:520,damping:40,mass:.8}}/>}
+   {value===key&&<motion.span layoutId="lit" className="catalog-views-lit" transition={SNAP}/>}
    <span className="catalog-views-glyph">{GLYPHS[key]}</span>
   </button>)}
  </div></LayoutGroup>;

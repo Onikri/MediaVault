@@ -292,6 +292,8 @@ def inspect_catalog(original,text,final,http,*,dub_url=None,season=None,provider
             if item['url'] not in choice_seen:choices.append(item);choice_seen.add(item['url'])
         if not current_choices and player_name(url)=='Alloha (динамический)':
             choices.append(choice('',url,player='Alloha (динамический)',episodes=[{'number':1,'url':url,'title':'Опубликованный iframe'}]))
+        # Світ Дорам states every dub and episode itself; its other frames are not players.
+        if provider=='doramyworld' and current_choices:current.players=[]
         if depth<8:
             for child in current.players:
                 if (urlsplit(child).hostname or '').endswith(('youtube.com','youtu.be','youtube-nocookie.com')):continue
@@ -330,6 +332,10 @@ def inspect_catalog(original,text,final,http,*,dub_url=None,season=None,provider
         for entry in voice.get('episodes',[]):
             number=entry.get('season')
             if number:season_values.setdefault(number,{'number':number,'name':'Сезон '+str(number),'url':None})
+    if provider=='softbox':
+        # A Russian site: Kodik's list there names studios without a language.
+        for item in choices:
+            if item['language']=='und' and item['kind']!='original':item['language']=voice_language(item['name'],'ru')
     soup=BeautifulSoup(text,'html.parser')
     heading=soup.select_one('h1')
     if heading and heading.get_text(' ',strip=True):page.title=heading.get_text(' ',strip=True)[:300]
@@ -337,7 +343,9 @@ def inspect_catalog(original,text,final,http,*,dub_url=None,season=None,provider
         page.title=re.sub(r'^Смотреть\s+','',page.title,flags=re.I)
         page.title=re.sub(r'\s+все серии(?: и сезоны)?\s*$','',page.title,flags=re.I)
     original_selector = {'eneyida': '.full_header-subtitle',
-                         'uaserials': '[itemprop="alternativeHeadline"]'}.get(provider)
+                         'uaserials': '[itemprop="alternativeHeadline"]',
+                         'doramyworld': '.project-info-list .item .value',
+                         'softbox': '.sb-story__orig'}.get(provider)
     original = soup.select_one(original_selector) if original_selector else None
     page_aliases = [original.get_text(' ', strip=True)[:300]] if original else []
     ids={}
@@ -347,7 +355,7 @@ def inspect_catalog(original,text,final,http,*,dub_url=None,season=None,provider
     # Shikimori anime IDs use the MAL namespace.
     if ids.get('shikimori') and not ids.get('mal'):ids['mal']=ids['shikimori']
     year=None
-    for node in soup.select('[data-year], .year, .amd-meta a[href*="/anime/god/"], .fmeta a[href*="/xfsearch/year/"], [itemprop="datePublished"], meta[property="video:release_date"], meta[property="og:release_date"]'):
+    for node in soup.select('[data-year], .year, .amd-meta a[href*="/anime/god/"], .fmeta a[href*="/xfsearch/year/"], .sb-facts a[href*="/xfsearch/year/"], .project-info-list a[href*="/date/"], [itemprop="datePublished"], meta[property="video:release_date"], meta[property="og:release_date"]'):
         value=node.get('data-year') or node.get('content') or node.get_text(' ',strip=True)
         matched=re.search(r'\b((?:19|20)\d{2})\b',value)
         if matched:year=int(matched[1]);break

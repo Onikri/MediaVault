@@ -75,8 +75,9 @@ def byte_range(value, url, offsets):
 
 
 class HlsDownload:
-    def __init__(self, http, directory, quality="best", headers=None, progress=lambda _: None):
+    def __init__(self, http, directory, quality="best", headers=None, progress=lambda _: None, audio=None):
         self.http, self.directory, self.quality = http, Path(directory), quality
+        self.audio = audio  # The chosen dub: its index among the master's audio names.
         self.headers, self.progress = playback_headers(headers), progress
         self.total = 0
         self._lock = threading.Lock()
@@ -104,6 +105,9 @@ class HlsDownload:
         text, final, _ = self.http.document(url, headers=self.headers)
         if not text.lstrip().startswith("#EXTM3U"):
             raise SourceError("Вместо HLS источник вернул другой документ.")
+        if self.audio is not None and not depth:
+            from ua_players import prefer_audio
+            text = prefer_audio(text, self.audio)
         playlist = m3u8.loads(text, uri=final)
         if playlist.session_keys:
             raise SourceError("Сессионные ключи и DRM-плейлисты не поддерживаются.")
@@ -222,7 +226,7 @@ def download_episode(stream, directory, *, http, quality="best", progress=lambda
     progress({"phase": "downloading", "loaded": 0, "total": 0})
     kind, headers = stream.get("type"), playback_headers(stream.get("headers"))
     if kind == "hls":
-        inputs = HlsDownload(http, directory, quality, headers, progress).materialize(stream["url"])
+        inputs = HlsDownload(http, directory, quality, headers, progress, audio=stream.get("audio")).materialize(stream["url"])
     elif kind == "mp4":
         path = directory / "source.mp4"
         maximum = min(MAX_VIDEO, (shutil.disk_usage(directory).free - 128 * 1024**2) // 2)

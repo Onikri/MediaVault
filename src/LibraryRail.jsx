@@ -1,10 +1,11 @@
+import {GLIDE,SNAP} from './motion-tokens.js';
 import {useEffect,useState} from 'react';
 import {AnimatePresence,LayoutGroup,motion,useReducedMotion} from 'motion/react';
 import './library-rail.css';
 
 // «Рельс»: library and collection sections as a chapter rail on the left,
 // the chosen section as the page headline, content on the right.
-const EASE=[.22,1,.36,1],SPRING={type:'spring',stiffness:520,damping:40,mass:.8};
+const EASE=[.22,1,.36,1],SPRING=SNAP;
 
 /** Letters fall in one by one whenever the text changes; words never break apart. */
 export function KineticText({text,className=''}){
@@ -14,9 +15,9 @@ export function KineticText({text,className=''}){
    <motion.span key={text} className="mv-kinetic-line" aria-hidden="true">
     {words.map((word,w)=>{const base=words.slice(0,w).join(' ').length+(w?1:0);
      return <span key={w}>{w>0&&' '}<span className="mv-kinetic-word">{[...word].map((ch,j)=><motion.span key={j} className="mv-kinetic-ch"
-      initial={reduced?{opacity:0}:{y:'0.9em',opacity:0,rotateX:-70,filter:'blur(6px)'}}
-      animate={{y:0,opacity:1,rotateX:0,filter:'blur(0px)',transition:{delay:(base+j)*.028,duration:.55,ease:EASE},transitionEnd:{filter:'none'}}}
-      exit={reduced?{opacity:0}:{y:'-0.6em',opacity:0,filter:'blur(6px)',transition:{delay:(base+j)*.012,duration:.22}}}>{ch}</motion.span>)}</span></span>;})}
+      initial={reduced?{opacity:0}:{y:'0.6em',opacity:0}}
+      animate={{y:0,opacity:1,transition:{delay:(base+j)*.018,duration:.34,ease:EASE}}}
+      exit={reduced?{opacity:0}:{y:'-0.4em',opacity:0,transition:{duration:.12}}}>{ch}</motion.span>)}</span></span>;})}
    </motion.span>
   </AnimatePresence>
  </span>;
@@ -26,7 +27,7 @@ export function KineticText({text,className=''}){
 export function RollingNumber({value}){
  const digits=String(value).split('');
  return <span className="mv-roll" aria-label={String(value)}>{digits.map((d,i)=><span key={digits.length-i} className="mv-roll-col" aria-hidden="true">
-  {/\d/.test(d)?<motion.span className="mv-roll-strip" initial={false} animate={{y:-Number(d)+'em'}} transition={{type:'spring',stiffness:260,damping:32}}>{'0123456789'.split('').map(n=><span key={n}>{n}</span>)}</motion.span>:<span>{d}</span>}
+  {/\d/.test(d)?<motion.span className="mv-roll-strip" initial={false} animate={{y:-Number(d)+'em'}} transition={GLIDE}>{'0123456789'.split('').map(n=><span key={n}>{n}</span>)}</motion.span>:<span>{d}</span>}
  </span>)}</span>;
 }
 

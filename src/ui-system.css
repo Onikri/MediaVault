@@ -1,0 +1,31 @@
+/* One scale for controls, loaded last. Three heights, one shape, one label
+   size: 32 compact, 40 regular, 48 large. Pages choose a size, never a look. */
+html[data-blossom]{--control-sm:32px;--control:40px;--control-lg:48px;--radius-full:999px}
+html[data-blossom] :is(.btn,.mv-button,.ui-button){min-height:var(--control);height:auto;padding:0 18px;gap:8px;border:0;border-radius:var(--radius-full);box-shadow:none;font:600 13px/1.2 var(--font-ui);letter-spacing:-.005em;transition:background-color .16s,color .16s,opacity .16s}
+html[data-blossom] :is(.btn,.mv-button,.ui-button) svg{width:16px;height:16px;flex:none}
+html[data-blossom] :is(.btn,.mv-button,.ui-button):hover:not(:disabled){transform:none}
+html[data-blossom] :is(.btn,.mv-button,.ui-button):active:not(:disabled){transform:scale(.98)}
+html[data-blossom] :is(.btn-small,.cookie-notice .btn,.admin-actions>.btn,.online-access.is-slim .btn){min-height:var(--control-sm);height:auto;padding:0 14px;border-radius:var(--radius-full);font-size:12px}
+html[data-blossom] :is(.btn-secondary,.mv-button-secondary,.ui-button-secondary){background:rgb(255 255 255 / .07);color:var(--color-petal)}
+html[data-blossom] :is(.btn-secondary,.mv-button-secondary,.ui-button-secondary):hover:not(:disabled){background:rgb(255 255 255 / .12)}
+html[data-blossom] .text-link{font-size:13px;font-weight:600}
+html[data-blossom] :is(.pager-step){height:var(--control);min-height:0;padding:0 16px;font:600 13px/1 var(--font-ui)}
+html[data-blossom] .cookie-notice{border:0;border-radius:var(--radius-lg);padding:20px}
+html[data-blossom] .cookie-notice :is(p,.text-link){font-size:13px;line-height:1.55}
+/* Page heads: the same offset, kicker, headline and gap everywhere. */
+html[data-blossom] :is(.mv-rail-title,.cc-title h1){font:800 clamp(48px,6.4vw,96px)/1 var(--font-display);letter-spacing:-.045em}
+html[data-blossom] .cc-title p{margin:12px 0 0;font-size:14px;line-height:1.5}
+@media (--phone){html[data-blossom] :is(.mv-rail-title,.cc-title h1){font-size:clamp(40px,12vw,56px)}html[data-blossom] :is(.btn,.mv-button,.ui-button){min-height:44px}html[data-blossom] :is(.btn-small,.admin-actions>.btn,.online-access.is-slim .btn){min-height:36px}}
+/* The profile centre starts on the same lines as the library. */
+html[data-blossom] .cc{gap:clamp(28px,4vw,64px);margin-top:0}
+html[data-blossom] .cc-who{padding:0 0 0 18px}
+html[data-blossom] .cc-body{gap:20px}
+html[data-blossom] .hero-cta{justify-content:center;gap:10px;min-height:var(--control-lg);padding:0 24px;font:700 14px/1 var(--font-ui)}
+html[data-blossom] .hero-cta:hover{transform:none}
+html[data-blossom] .profile-avatar-editor>button>svg{inset:auto 0 0 auto;width:24px;height:24px;padding:5px;border-radius:50%;background:var(--color-surface-raised);filter:none}
+html[data-blossom] .profile-avatar-editor>.profile-avatar-image{overflow:visible}
+html[data-blossom] :is(h1,h2,h3){text-wrap:balance}
+/* The sign-in hint belongs to the catalogue, not under an open title's header. */
+html[data-blossom] .world-catalog-page:has(.title-page) .online-access{display:none}
+@media (--tablet){html[data-blossom] .cc-head{align-items:flex-start}}
+@media (--phone){html[data-blossom] .mobile-dock .mobile-dock-label{font-size:11px;letter-spacing:-.02em}}

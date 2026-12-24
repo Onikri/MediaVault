@@ -57,7 +57,7 @@ function LiquidPager({index, names, onPick, isNoir}) {
     const right = to > from;
     const tl = gsap.timeline()
       .to(el, {left: right ? a : b, width: right ? b + LONG - a : a + LONG - b, duration: .3, ease: 'power2.inOut'})
-      .to(el, {left: b, width: LONG, duration: .45, ease: 'back.out(2.2)'});
+      .to(el, {left: b, width: LONG, duration: .45, ease: 'back.out(1.2)'});
     return () => tl.kill();
   }, [index]);
   return <div className="relative h-1.5" style={{width: (count - 1) * (BAR + GAP) + LONG}}>

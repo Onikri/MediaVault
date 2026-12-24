@@ -33,7 +33,7 @@ ADULT={'hentaichan-video','hanime','hanime1','hentaimama','hentaicomua','watchhe
 UNDATED={'miohentai'}
 # Sites that found the measured cards most often go first: with six workers the
 # first playable answer no longer waits behind dead or empty searches.
-ORDER=('anilibria','animedia','yummy','animejoy','anidub','anixart','animegoonline','animevost','jutsu','eneyida','uaserials',
+ORDER=('anilibria','animedia','yummy','animejoy','anidub','anixart','animegoonline','animevost','jutsu','doramyworld','softbox','eneyida','uaserials',
        'ohentai','hentaihaven','hanime1','hanime','hentaimama','watchhentai','miohentai','hentaicomua')
 LATIN=re.compile(r'[a-z]',re.I);CYRILLIC=re.compile(r'[а-яёіїєґ]',re.I)
 # Hentai sites that list Russian or Ukrainian names keep the card's query order.
@@ -54,6 +54,44 @@ def _russian_names(mal):
     data=box.get('data') or {}
     names=[data.get('russian'),data.get('name'),*(data.get('english') or []),*(data.get('synonyms') or [])]
     return [v.strip() for v in names if isinstance(v,str) and v.strip()]
+
+
+_names={}  # Wikidata names by ID: (kept until, names)
+
+def _wikidata_names(ids):
+    """{'uk','en','ru': [label, other names]} Wikidata states for an IMDb or Kinopoisk ID.
+
+    Ukrainian sites list a film under its Ukrainian or original name, which a
+    card with a Russian name alone does not carry. Waited for briefly; a late
+    answer serves the next search."""
+    imdb,kinopoisk=str(ids.get('imdb') or ''),str(ids.get('kinopoisk') or ids.get('kp') or '')
+    fact=f'wdt:P345 "{imdb}"' if re.fullmatch(r'tt\d{5,12}',imdb) else f'wdt:P2603 "{kinopoisk}"' if re.fullmatch(r'\d{1,12}',kinopoisk) else ''
+    if not fact:return {}
+    with _lock:hit=_names.get(fact)
+    if hit and hit[0]>time.monotonic():return hit[1]
+    box={}
+    def fetch():
+        import requests
+        found,kept={},86400
+        query=('SELECT ?item ?name ?main WHERE{?item '+fact+'. {?item rdfs:label ?name BIND(1 AS ?main)} UNION {?item skos:altLabel ?name BIND(0 AS ?main)} '
+               'FILTER(LANG(?name) IN ("uk","en","ru"))} ORDER BY DESC(?main) LIMIT 60')
+        try:
+            answer=requests.get('https://query.wikidata.org/sparql',params={'query':query,'format':'json'},timeout=(3,8),headers={'User-Agent':'catalogue-indexer/1.0'})
+            answer.raise_for_status();rows=answer.json()['results']['bindings']
+            # Two records of one ID do not say which of them is the card.
+            if len({row['item']['value'] for row in rows})==1:
+                for row in rows:
+                    names=found.setdefault(row['name'].get('xml:lang',''),[]);name=' '.join(row['name']['value'].split())
+                    # «Милий дім (серіал)»: the brackets are Wikipedia's, not the title's.
+                    name=re.sub(r'\s*\((?:[^)]*\b)?(?:серіал|телесеріал|дорама|фільм|сериал|телесериал|фильм|series|film)\b[^)]*\)$','',name,flags=re.I)
+                    if name and name not in names:names.append(name)
+        except (requests.RequestException,ValueError,KeyError):kept=600
+        box['names']=found
+        with _lock:
+            if len(_names)>=300:_names.pop(next(iter(_names)))
+            _names[fact]=(time.monotonic()+kept,found)
+    thread=threading.Thread(target=fetch,daemon=True,name='discovery-wikidata');thread.start();thread.join(3)
+    return box.get('names') or {}
 
 
 def discovery_sites(kind,adult=None,anchored=None):
@@ -95,6 +133,14 @@ def search_card(selected):
         extra=[v for v in _russian_names(mal) if normalized(v) not in PLACEHOLDERS]
         russian=next((v for v in extra if re.search(r'[а-яё]',v,re.I)),'')
         if russian:card={**card,'title':russian,'aliases':list(dict.fromkeys([*names,*extra]))[:30]}
+    titles=card.get('titles') if isinstance(card.get('titles'),dict) else {}
+    if selected.get('kind') in {'tv','movie'} and not (titles.get('uk') and titles.get('en')):
+        known=_wikidata_names(selected.get('ids') or {})
+        if known:
+            # New names go last: the queries of other sites stay the card's own.
+            stated={language:known[language][0] for language in ('uk','en') if known.get(language)}
+            card={**card,'titles':{**stated,**{k:v for k,v in titles.items() if v}} if isinstance(card.get('titles') or {},dict) else card['titles'],
+                  'aliases':list(dict.fromkeys([*card['aliases'],*(name for language in ('uk','en','ru') for name in known.get(language,[])[:4])]))[:30]}
     return card
 
 def voice_suggestions(query='',limit=30,language='all'):
@@ -204,9 +250,13 @@ def _discover(selected,*,refresh=False,continuing=False):
                     # from Shikimori would spend the first request for nothing.
                     latin = [v for v in names if LATIN.search(v) and not CYRILLIC.search(v)]
                     site_queries = list(dict.fromkeys([*latin[:3], *[v for v in queries if not CYRILLIC.search(v)], *queries]))[:4]
-                if site.id in {'eneyida', 'uaserials'} and site_queries:
+                if site.id == 'softbox' and site_queries:
+                    # Looked up in the site's published list: every Russian name is free to try.
+                    site_queries = [v for v in names if re.search(r'[а-яё]', v, re.I) and not re.search(r'[іїєґ]', v, re.I)]
+                if site.id in {'eneyida', 'uaserials', 'doramyworld'} and site_queries:
                     # These catalogues index original and Ukrainian names.
-                    localized = [v for v in names if re.search(r'[іїєґ]', v, re.I)]
+                    stated = (card.get('titles') or {}).get('uk') if isinstance(card.get('titles'), dict) else None
+                    localized = [*([stated] if stated else []), *[v for v in names if re.search(r'[іїєґ]', v, re.I)]]
                     original = [v for v in names if re.search(r'[a-z]', v, re.I) and not re.search(r'[а-яіїєґ]', v, re.I)]
                     site_queries = list(dict.fromkeys([*localized[:1], *original[:2], *queries]))[:4]
                 for query in site_queries:
@@ -254,7 +304,7 @@ def _discover(selected,*,refresh=False,continuing=False):
                         if page_title and not same(detail)[0]:
                             # Some older Ukrainian pages publish only their localized
                             # heading. The card has already passed the identity check.
-                            if value.get('aliases') or site.id not in {'eneyida', 'uaserials'} or not re.search(r'[іїєґ]', page_title, re.I):
+                            if value.get('aliases') or site.id not in {'eneyida', 'uaserials', 'doramyworld'} or not re.search(r'[іїєґ]', page_title, re.I):
                                 continue
                         inspected.append({**value,'title':candidate['title'],'providerName':site.name,'matchEvidence':candidate['matchEvidence']})
                     except Exception:

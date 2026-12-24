@@ -1,3 +1,4 @@
+import {MOVE} from './motion-tokens.js';
 import {useEffect,useRef,useState} from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
@@ -56,7 +57,7 @@ export default function ArtWall({initialQuery='',initialTitle=''}){
    <AnimatePresence>{current&&<Dialog.Portal forceMount>
     <Dialog.Overlay forceMount asChild><motion.div className="dialog-overlay art-lightbox-backdrop" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}/></Dialog.Overlay>
     <Dialog.Content forceMount asChild onKeyDown={event=>{if(event.key==='ArrowRight')setOpen(n=>Math.min(posts.length-1,n+1));if(event.key==='ArrowLeft')setOpen(n=>Math.max(0,n-1));}}>
-     <motion.div className="art-lightbox" initial={reduce?false:{opacity:0,scale:.96}} animate={{opacity:1,scale:1}} exit={{opacity:0,scale:.98}} transition={{type:'spring',stiffness:380,damping:34}}>
+     <motion.div className="art-lightbox" initial={reduce?false:{opacity:0,scale:.96}} animate={{opacity:1,scale:1}} exit={{opacity:0,scale:.98}} transition={MOVE}>
       <Dialog.Title className="sr-only">Арт {open+1} из {posts.length}</Dialog.Title><Dialog.Description className="sr-only">{tag?.label}</Dialog.Description>
       <img src={current.large} alt="" referrerPolicy="origin"/>
       <div className="art-lightbox-bar">{current.artist&&<span>Автор: {current.artist}</span>}<a href={current.page} target="_blank" rel="noopener noreferrer">Источник<ExternalLink size={13}/></a><Dialog.Close className="circle-button" aria-label="Закрыть арт"><X size={18}/></Dialog.Close></div>

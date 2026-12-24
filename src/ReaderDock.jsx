@@ -1,3 +1,4 @@
+import {GLIDE} from './motion-tokens.js';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
 import {ArrowLeft,ChevronDown,ChevronLeft,ChevronRight,ChevronUp,Ellipsis,Grid2X2,ListOrdered,Maximize,Minimize,Settings2} from 'lucide-react';
@@ -9,7 +10,7 @@ import './reader-dock.css';
 // side, the tools on the other; pointing at the tools unrolls every button. A
 // webtoon keeps it on the right edge. Page progress is the capsule's top line.
 // Everything moves with transform and opacity only, so it stays smooth.
-const glide={type:'spring',stiffness:210,damping:24,mass:.9};
+const glide=GLIDE;
 const fade={duration:.18,ease:[.22,1,.36,1]};
 
 // Empty glass is the page slider: drag or click to leaf, hover to peek.

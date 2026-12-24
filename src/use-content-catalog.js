@@ -2,12 +2,12 @@ import {filterParam,taxonomyFacts} from './catalog-taxonomy.js';
 import {useEffect,useState} from 'react';
 const sent=new Map();
 const empty=Object.freeze([]);
-export function contentCatalogParams({kind,query,filters,page=1,limit=30,sort=''}){
- return new URLSearchParams({q:query,kind,tag:filterParam(filters.tag),genre:filterParam(filters.genre),excludeGenre:filterParam(filters.excludeGenre),excludeTag:filterParam(filters.excludeTag),format:filters.format||'',age:filters.age||'',year:filters.year||'',status:filters.status||'',limit:String(limit),offset:String((page-1)*limit),sort});
+export function contentCatalogParams({kind,section='',query,filters,page=1,limit=30,sort=''}){
+ return new URLSearchParams({q:query,kind,tag:filterParam(filters.tag),genre:filterParam(filters.genre),excludeGenre:filterParam(filters.excludeGenre),excludeTag:filterParam(filters.excludeTag),format:filters.format||'',age:filters.age||'',year:filters.year||'',status:filters.status||'',limit:String(limit),offset:String((page-1)*limit),sort,...(section?{section}:{})});
 }
 
-export default function useContentCatalog({service,state,kind,query,filters,rows,revision,page=1,limit=30,sort='',off=false}){
- const params=contentCatalogParams({kind,query,filters,page,limit,sort}).toString();
+export default function useContentCatalog({service,state,kind,section='',query,filters,rows,revision,page=1,limit=30,sort='',off=false}){
+ const params=contentCatalogParams({kind,section,query,filters,page,limit,sort}).toString();
  const key=JSON.stringify([service.server,params]);
  const [result,setResult]=useState({items:empty}),[retryCount,setRetryCount]=useState(0);
  const enabled=!off&&!!service?.server&&Number(service.session?.serverVersion)>=74;

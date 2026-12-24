@@ -1,3 +1,4 @@
+import {MOVE} from './motion-tokens.js';
 import ReaderDock from './ReaderDock.jsx';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -13,7 +14,7 @@ import './reader-chrome.css';
 import './reader-skin.css';
 
 const ZONES_SEEN='mv_reader_zones_v1';
-const sheetSpring={type:'spring',stiffness:380,damping:38,mass:.9};
+const sheetSpring=MOVE;
 // Where a tap lands. Paged modes: left and right edges turn pages. A
 // continuous webtoon: top and bottom edges scroll by a screen. The middle
 // always opens the menu.
@@ -137,7 +138,7 @@ export default function ReaderShell({readerRef,title,subtitle,onClose,children,s
    </div>
    {/* Phones: what does not fit in the bottom bar opens from «⋯» with its name. */}
    <AnimatePresence>{more&&<motion.div className="reader-more-menu" role="menu" aria-label="Ещё" onClick={event=>{if(event.target.closest('button'))setMore(false);}}
-    initial={reduce?{opacity:0}:{opacity:0,y:14,scale:.92,filter:'blur(6px)'}} animate={{opacity:1,y:0,scale:1,filter:'blur(0px)'}} exit={reduce?{opacity:0}:{opacity:0,y:10,scale:.95,filter:'blur(4px)'}} transition={reduce?{duration:.1}:{type:'spring',stiffness:420,damping:30}}>
+    initial={reduce?{opacity:0}:{opacity:0,y:14,scale:.92,filter:'blur(6px)'}} animate={{opacity:1,y:0,scale:1,filter:'blur(0px)'}} exit={reduce?{opacity:0}:{opacity:0,y:10,scale:.95,filter:'blur(4px)'}} transition={reduce?{duration:.1}:MOVE}>
     {actions}
     {onMinimize&&<button className="reader-control" aria-label="Свернуть читалку" onClick={onMinimize}><Minimize2 size={18}/><span className="reader-control-label">Свернуть — голос продолжит</span></button>}
     <button className="reader-control" aria-label={full?'Выйти из полного экрана':'На весь экран'} onClick={fullscreen}>{full?<Minimize size={18}/>:<Maximize size={18}/>}<span className="reader-control-label">{full?'Обычный размер':'На весь экран'}</span></button>
@@ -148,7 +149,7 @@ export default function ReaderShell({readerRef,title,subtitle,onClose,children,s
   {/* Edge under the mouse: what a click there does. */}
   <AnimatePresence>{hoverEnabled&&HoverIcon&&<motion.div key={zone} className="reader-zone-hover" data-zone={zone} data-disabled={(paged&&!sideEnabled(zone))||undefined} aria-hidden="true" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:reduce?0:.18}}><span><HoverIcon size={22}/><small>{labels[zone]}</small></span></motion.div>}</AnimatePresence>
   <AnimatePresence>{guide&&<motion.div key="guide" className={'reader-zone-guide '+(paged?'is-paged':'is-scroll')} aria-hidden="true" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:reduce?0:.28}}>
-   {(paged?['left','center','right']:['top','center','bottom']).map((side,index)=>{const Icon=zoneIcon[side];return <motion.div key={side} data-zone={side} initial={reduce?{opacity:0}:{opacity:0,scale:.96}} animate={{opacity:1,scale:1}} transition={reduce?{duration:0}:{delay:.06*index,type:'spring',stiffness:300,damping:30}}><span>{Icon&&<Icon size={22}/>}<strong>{labels[side]}</strong>{side==='center'&&<small>Касание по центру</small>}</span></motion.div>;})}
+   {(paged?['left','center','right']:['top','center','bottom']).map((side,index)=>{const Icon=zoneIcon[side];return <motion.div key={side} data-zone={side} initial={reduce?{opacity:0}:{opacity:0,scale:.96}} animate={{opacity:1,scale:1}} transition={reduce?{duration:0}:{...MOVE,delay:.06*index}}><span>{Icon&&<Icon size={22}/>}<strong>{labels[side]}</strong>{side==='center'&&<small>Касание по центру</small>}</span></motion.div>;})}
   </motion.div>}</AnimatePresence>
   <ReaderDock title={title} chapterLabel={chapterLabel} full={full} embedded={embedded} vertical={readingMode==='scroll'} compact={sheet} visible={visible} activePanel={activePanel}
    onClose={onClose} onFullscreen={fullscreen} onExitFullscreen={()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}}
@@ -158,7 +159,7 @@ export default function ReaderShell({readerRef,title,subtitle,onClose,children,s
    translate={primaryAction} actions={actions} keepOpen={()=>clearTimeout(timer.current)} release={show}/>
   {fullscreenError&&<small className="reader-fullscreen-note" role="status">{fullscreenError}</small>}
   {/* Page status lives in its own floating chip, never inside the page track. */}
-  <AnimatePresence>{status&&<motion.div key="status" className={'reader-status-dock'+(statusWide?' is-wide':'')} layout={!reduce} initial={{opacity:0,y:10,scale:.96}} animate={{opacity:1,y:0,scale:1}} exit={{opacity:0,y:8,scale:.97,transition:{duration:.16}}} transition={reduce?{duration:0}:{type:'spring',stiffness:420,damping:34}}>{status}</motion.div>}</AnimatePresence>
+  <AnimatePresence>{status&&<motion.div key="status" className={'reader-status-dock'+(statusWide?' is-wide':'')} layout={!reduce} initial={{opacity:0,y:10,scale:.96}} animate={{opacity:1,y:0,scale:1}} exit={{opacity:0,y:8,scale:.97,transition:{duration:.16}}} transition={reduce?{duration:0}:MOVE}>{status}</motion.div>}</AnimatePresence>
   </>}
   {debug}
   <Dialog.Root open={!!activePanel} onOpenChange={open=>!open&&closePanel()}>

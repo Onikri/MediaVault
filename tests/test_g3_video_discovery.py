@@ -157,7 +157,7 @@ class Sites(unittest.TestCase):
         unknown = self.ids(source_discovery.discovery_sites('anime', None))
         self.assertEqual(unknown[0], 'anilibria')
         self.assertTrue(set(unknown[-6:]) <= source_discovery.ADULT)
-        self.assertEqual(self.ids(source_discovery.discovery_sites('movie', False)), ['eneyida', 'uaserials'])
+        self.assertEqual(self.ids(source_discovery.discovery_sites('movie', False)), ['doramyworld', 'softbox', 'eneyida', 'uaserials'])
         # An indexed hentai page opens even when the client marks the card not adult.
         self.assertIn('ohentai', self.ids(source_discovery.discovery_sites('anime', False, {'ohentai': ['https://ohentai.org/x']})))
 

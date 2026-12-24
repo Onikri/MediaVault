@@ -1,3 +1,4 @@
+import {memoLabel} from './label-memo.js';
 const bytes=Uint8Array.from({length:256},(_,index)=>index);
 const utf8=new TextDecoder('utf-8',{fatal:true});
 const alphabets=['windows-1252','windows-1251'].map(encoding=>{
@@ -17,7 +18,7 @@ function recode(value,map){
  for(const char of value){const byte=map.get(char);if(byte==null)return null;data.push(byte);}
  try{return utf8.decode(Uint8Array.from(data));}catch{return null;}
 }
-export function readableCatalogLabel(value){
+export const readableCatalogLabel=memoLabel(value=>{
  if(typeof value!=='string')return '';
  let best=value.replace(/^[\s,;|]+|[\s,;|]+$/gu,'');
  for(let pass=0;pass<3;pass++){
@@ -29,5 +30,5 @@ export function readableCatalogLabel(value){
   best=choices[0];
  }
  return best.replace(/\s+/gu,' ').trim().slice(0,120);
-}
+});
 export const readableCatalogLabels=values=>[...new Set((values||[]).map(readableCatalogLabel).filter(Boolean))];

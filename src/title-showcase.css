@@ -40,7 +40,7 @@ html[data-blossom] .title-showcase .title-facts dd{text-align:right;overflow-wra
  .title-showcase-info-layer{grid-column:2}
 }
 @media (--tablet){
- html[data-blossom] .title-showcase-content{grid-template-columns:220px minmax(0,1fr);gap:28px}
+ html[data-blossom] .title-showcase-content{grid-template-columns:220px minmax(0,1fr);gap:24px}
  html[data-blossom] .hero-stage.title-feature.title-showcase{padding-inline:28px}
 }
 @media (--phone){
@@ -50,7 +50,7 @@ html[data-blossom] .title-showcase .title-facts dd{text-align:right;overflow-wra
  }
  html[data-blossom] .title-showcase-content{grid-template-columns:minmax(0,1fr);gap:24px}
  .title-showcase-info-layer{grid-column:auto}
- html[data-blossom] .title-showcase .title-showcase-poster-layer .title-poster{width:clamp(150px,40vw,210px);border-radius:14px}
+ html[data-blossom] .title-showcase .title-showcase-poster-layer .title-poster{width:clamp(150px,40vw,210px);border-radius:16px}
  html[data-blossom] .title-showcase .title-showcase-copy-layer>.title-hero-copy{display:flex;grid-column:auto;grid-row:auto}
  html[data-blossom] .title-showcase .title-hero-copy>.eyebrow{margin-bottom:12px}
  html[data-blossom] .title-showcase .title-hero-copy h1{font-size:32px;line-height:1.1}
@@ -68,15 +68,15 @@ html[data-blossom] .title-showcase .title-background-youtube iframe{left:50%;top
  html[data-blossom] .title-showcase-info-layer{grid-column:auto}
  html[data-blossom] .title-showcase .title-hero-copy h1{font-size:clamp(28px,3vw,47px);margin-bottom:14px;line-height:1.08}
  html[data-blossom] .title-showcase .title-hero-description{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.65;margin-block:14px}
- html[data-blossom] .title-showcase .title-genre-list{margin-top:12px;gap:5px}
- html[data-blossom] .title-showcase .title-facts h2{margin-bottom:12px;font-size:17px}
+ html[data-blossom] .title-showcase .title-genre-list{margin-top:12px;gap:6px}
+ html[data-blossom] .title-showcase .title-facts h2{margin-bottom:12px;font-size:18px}
  html[data-blossom] .title-showcase .title-facts dl{gap:0}
  html[data-blossom] .title-showcase .title-facts dl>div{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:12px;padding:8px 0;min-height:0;align-items:baseline}
  html[data-blossom] .title-showcase .title-facts dt{font-size:11px;line-height:1.4}
  html[data-blossom] .title-showcase .title-facts dd{font-size:12px;line-height:1.45}
  html[data-blossom] .title-showcase .title-facts dd>a{margin:0}
  html[data-blossom] .title-showcase .title-facts h3{margin:14px 0 8px}
- html[data-blossom] .title-showcase .title-facts .title-genre-list{margin:0;gap:5px}
+ html[data-blossom] .title-showcase .title-facts .title-genre-list{margin:0;gap:6px}
 }
 @media (--desktop) and (max-height:800px){
  html[data-blossom] .title-showcase .title-hero-copy h1{font-size:clamp(27px,2.65vw,39px)}
@@ -89,7 +89,7 @@ html[data-blossom] .hero-stage.title-feature.title-showcase{overflow:hidden;flex
 html[data-blossom] .title-showcase.without-info .title-showcase-content{grid-template-columns:clamp(170px,20vw,265px) minmax(0,1fr)}
 html[data-blossom] .title-showcase .title-showcase-poster-layer{width:100%}
 html[data-blossom] .title-showcase .poster-actions{width:100%;max-width:300px}
-html[data-blossom] .title-showcase .poster-actions .btn-primary{padding:10px 12px;font-size:12px;border-radius:100px}
+html[data-blossom] .title-showcase .poster-actions .btn-primary{padding:10px 12px;font-size:12px;border-radius:999px}
 @media (--phone){
  html[data-blossom] .title-showcase.without-info .title-showcase-content{grid-template-columns:minmax(0,1fr)}
  html[data-blossom] .title-showcase .title-showcase-poster-layer{width:clamp(150px,40vw,210px)}
@@ -137,7 +137,7 @@ html[data-blossom] .title-showcase-tilt{width:100%}
 .title-phone-back{display:none}
 @media (--phone){
  html[data-blossom] .title-page .hero-stage.title-feature.title-showcase{min-height:0;padding:calc(78px + env(safe-area-inset-top)) 20px 40px}
- html[data-blossom] .title-showcase-content{gap:22px}
+ html[data-blossom] .title-showcase-content{gap:24px}
  html[data-blossom] .title-showcase .title-showcase-poster-layer{--phone-cover-w:min(64vw,268px);position:relative;width:100%;justify-self:center;isolation:isolate}
  html[data-blossom] .title-showcase .title-showcase-tilt{display:flex;flex-direction:column;align-items:center}
  html[data-blossom] .title-showcase .title-showcase-poster-layer .title-poster,

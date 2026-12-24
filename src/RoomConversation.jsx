@@ -1,3 +1,4 @@
+import {SNAP} from './motion-tokens.js';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Crown,Headphones,HeadphoneOff,Mic,MicOff,PhoneOff,Settings2,Volume2,X} from 'lucide-react';
 import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
@@ -19,7 +20,7 @@ function Avatar({member,speaking,size=40}){
 }
 function ToggleIcon({on,onIcon,offIcon}){
  const reduce=useReducedMotion();
- return <AnimatePresence mode="popLayout" initial={false}><motion.span key={on?'on':'off'} className="rc-icon" initial={reduce?false:{opacity:0,scale:.6,rotate:on?-25:25}} animate={{opacity:1,scale:1,rotate:0}} exit={reduce?undefined:{opacity:0,scale:.6}} transition={{type:'spring',stiffness:520,damping:28}}>{on?onIcon:offIcon}</motion.span></AnimatePresence>;
+ return <AnimatePresence mode="popLayout" initial={false}><motion.span key={on?'on':'off'} className="rc-icon" initial={reduce?false:{opacity:0,scale:.6,rotate:on?-25:25}} animate={{opacity:1,scale:1,rotate:0}} exit={reduce?undefined:{opacity:0,scale:.6}} transition={SNAP}>{on?onIcon:offIcon}</motion.span></AnimatePresence>;
 }
 // One circle per person in the rail; the card shows who it is, their voice
 // state and a personal volume for that voice.

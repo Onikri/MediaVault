@@ -1,3 +1,4 @@
+import {MOVE} from './motion-tokens.js';
 import {useEffect,useRef,useState} from 'react';
 import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
 import './chapter-scrub.css';
@@ -19,7 +20,7 @@ export default function ChapterScrubPreview({pages=empty,fallback,loadPage,loade
   const timer=setTimeout(resolve,65);return()=>{closed=true;clearTimeout(timer);};
  },[target,pages]);
  return <span className="chapter-scrub-preview" onPointerMove={event=>{if(event.pointerType==='touch')return;const r=event.currentTarget.getBoundingClientRect();setPosition(Math.max(0,Math.min(.999,(event.clientX-r.left)/r.width)));}} onPointerLeave={()=>setPosition(0)}>
- {fallback}<AnimatePresence initial={false} custom={direction}>{current&&<motion.img key={current.source} className="chapter-scrub-sheet" src={current.source} alt={formatLabel(current.page)} custom={direction} initial={reduce?false:{opacity:0,x:direction*12,y:5,rotate:direction*.8,scale:.98}} animate={{opacity:1,x:0,y:0,rotate:0,scale:1}} exit={reduce?{opacity:0}:{opacity:0,x:-direction*8,y:-12,scale:.98}} transition={{type:'spring',stiffness:390,damping:32}}/>}</AnimatePresence>
+ {fallback}<AnimatePresence initial={false} custom={direction}>{current&&<motion.img key={current.source} className="chapter-scrub-sheet" src={current.source} alt={formatLabel(current.page)} custom={direction} initial={reduce?false:{opacity:0,x:direction*12,y:5,rotate:direction*.8,scale:.98}} animate={{opacity:1,x:0,y:0,rotate:0,scale:1}} exit={reduce?{opacity:0}:{opacity:0,x:-direction*8,y:-12,scale:.98}} transition={MOVE}/>}</AnimatePresence>
  {current&&<small className="chapter-scrub-page">{loadedPage?loadedPage(current.page):formatLabel(current.page)}</small>}
  </span>;
 }

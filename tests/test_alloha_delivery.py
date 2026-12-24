@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'server'))
 from fastapi import FastAPI, HTTPException
 from httpx import ASGITransport, AsyncClient
-from alloha_browser import NativeSession, SourceInvalid, SourceRefused
+from alloha_browser import MediaUnavailable, NativeSession, SourceInvalid, SourceRefused
 from alloha_delivery import AllohaDelivery, SegmentCache, install
 from alloha_profiles import NativeProfiles, PROFILE_SESSION_LIMIT, Profile, playback_available
 
@@ -203,6 +203,29 @@ class DeliveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(Source.opened),1)
         await self.service.close_session(session)
         self.assertEqual(self.service.slots._value,2)
+
+    async def test_provider_outage_answers_at_once_and_recovers_after_the_hold(self):
+        class Empty(Source):
+            async def open(self, audio=None):
+                self.opened.append(self)
+                raise MediaUnavailable('no media', status=404)
+
+        now = [1000.0]
+        self.service.clock = lambda: now[0]
+        self.service.factory = Empty
+        get = lambda n: self.client.get('/resolve', params={'iframe': IFRAME + '&n=' + str(n), 'mode': 'browser'})
+        for number in (1, 1, 2):  # the same missing title twice is not an outage
+            response = await get(number)
+            self.assertEqual((response.status_code, response.headers['x-alloha-error']), (502, 'media_unavailable'))
+        self.assertEqual(len(Source.opened), 3)
+        self.assertEqual((await get(3)).headers['x-alloha-error'], 'media_unavailable')
+        self.assertEqual(len(Source.opened), 3)  # no browser start during the hold
+        self.assertEqual(self.profiles.failures, 0)
+        self.assertEqual(self.service.slots._value, 2)
+        now[0] += 601
+        self.service.factory = Source
+        self.assertEqual((await get(3)).status_code, 200)
+        self.assertFalse(self.service.empty_iframes)
 
     async def test_client_block_reports_browser_option_without_retrying_the_blocked_client(self):
         class Blocked(Source):
@@ -423,6 +446,17 @@ class BootstrapTests(unittest.IsolatedAsyncioTestCase):
         response = SimpleNamespace(url=IFRAME, status=404, request=SimpleNamespace(resource_type='document'))
         await session.observe(response)
         with self.assertRaises(SourceInvalid) as error:
+            await asyncio.wait_for(session.wait_player(), .5)
+        self.assertEqual(error.exception.status, 404)
+
+    async def test_missing_media_fails_without_waiting_for_player_timeout(self):
+        session = NativeSession(None, IFRAME)
+        async def waiting(*args, **kwargs):
+            await asyncio.Event().wait()
+        session.frame = SimpleNamespace(wait_for_function=waiting)
+        await session.observe(SimpleNamespace(url='https://alloha.yani.tv/bnsi/movies/1', status=404,
+                                              request=SimpleNamespace(resource_type='xhr')))
+        with self.assertRaises(MediaUnavailable) as error:
             await asyncio.wait_for(session.wait_player(), .5)
         self.assertEqual(error.exception.status, 404)
 

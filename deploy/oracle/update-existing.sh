@@ -5,7 +5,7 @@ umask 077
 revision="${1:?Pass the reviewed 40-character Git commit}"
 [[ "$revision" =~ ^[a-f0-9]{40}$ ]] || { echo 'Expected an immutable commit SHA.' >&2; exit 2; }
 python3 - "$@" <<'PY'
-import contextlib, hashlib, json, os, shutil, sqlite3, subprocess, sys, tarfile, time
+import contextlib, gzip, hashlib, json, os, shutil, sqlite3, subprocess, sys, tarfile, time
 from pathlib import Path
 revision=sys.argv[1]
 resume_active=len(sys.argv)==3 and sys.argv[2]=='--resume-active-jobs'
@@ -86,15 +86,17 @@ backup.mkdir(parents=True,mode=0o700);os.chmod(backup.parent,0o700)
 # databases are copied, not while 7 GB are compressed:
 #  1. with the importer running: every ordinary file (keys, profiles, models)
 #     into private-files.tar.gz; regenerable caches are left out;
-#  2. with the importer still running: a consistent snapshot of each large
-#     WAL database through SQLite's online backup API (a 13 GB catalogue no
-#     longer fits the RAM staging, and copying it while stopped meant ~16 min
-#     of downtime);
+#  2. with the importer still running: each large WAL database, compressed
+#     straight into private-databases-online.tar.gz while a read transaction
+#     holds its snapshot (a 42 GB catalogue fits neither the RAM staging nor
+#     a second uncompressed copy on the data volume);
 #  3. with the importer stopped: the small databases, the service key and the
 #     configuration into private-data.tar.gz, and a raw copy of each large
 #     non-WAL database into RAM (its pages are read into the page cache first);
 #  4. once the new release answers (or the old one is back): the large copies
 #     into private-databases.tar.gz.
+# To restore an online database put its .sqlite and .sqlite-wal side by side
+# (without an old .sqlite-shm): SQLite replays the log when it is opened.
 CACHE_DIRS={'temporary','.codex-local/alloha-delivery/segments','.codex-local/alloha-delivery/vod','.codex-local/alloha-delivery/logs','.codex-local/export-translations','catalogue-maintenance/hc-html-cache'}
 CHROMIUM_CACHES={'Cache','Code Cache','GPUCache','GrShaderCache','ShaderCache','DawnCache','DawnGraphiteCache','DawnWebGPUCache','GPUPersistentCache','component_crx_cache','CacheStorage','ScriptCache'}
 DATABASE=('.sqlite','.sqlite3','.db')
@@ -118,7 +120,14 @@ def configuration(archive):
         if path.exists():archive.add(path,arcname='configuration/'+str(i)+'-'+path.name)
 ordinary,databases=private_files()
 large=[p for p in databases if size(p)>LARGE];small=[p for p in databases if p not in large]
-needed=sum(map(size,ordinary))+sum(map(size,databases))
+def wal_database(path):
+    try:
+        with contextlib.closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True,timeout=30)) as db:
+            return str(db.execute('PRAGMA journal_mode').fetchone()[0]).lower()=='wal'
+    except sqlite3.Error:return False
+online=[p for p in large if wal_database(p)]
+# The catalogue compresses to about a third; half leaves room for its log.
+needed=sum(map(size,ordinary))+sum(size(p) for p in databases if p not in online)+sum(map(size,online))//2
 if shutil.disk_usage(backup).free<needed+512*1024**2:raise SystemExit('Insufficient disk space for a complete private backup.')
 with tarfile.open(backup/'private-files.tar.gz','w:gz',compresslevel=1) as archive:
     for path in ordinary:
@@ -134,27 +143,76 @@ staging=(ram if in_ram else backup)/('mediavault-backup-'+revision[:12])
 def warm(path):
     with path.open('rb') as source:
         while source.read(16*1024**2):pass
-def wal_database(path):
-    try:
-        with contextlib.closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True,timeout=30)) as db:
-            return str(db.execute('PRAGMA journal_mode').fetchone()[0]).lower()=='wal'
-    except sqlite3.Error:return False
-online=[p for p in large if wal_database(p)]
 for path in large:
     if path not in online:warm(path)
 staged=[]
-staging.mkdir(parents=True,mode=0o700,exist_ok=True)
-for path in online:
-    # One backup step reads a single snapshot while the importer keeps writing.
-    relative=path.relative_to(data).as_posix();copy=staging/relative.replace('/','__')
-    with contextlib.closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True,timeout=60)) as source,contextlib.closing(sqlite3.connect(copy)) as target:
-        source.backup(target)
-    os.chmod(copy,0o600)
-    with contextlib.closing(sqlite3.connect(copy.resolve().as_uri()+'?mode=ro',uri=True)) as check:
-        if not check.execute('SELECT COUNT(*) FROM sqlite_master').fetchone()[0]:raise RuntimeError('Online database backup is empty.')
-    staged.append((relative,copy))
+class Guarded:
+    """Hash what goes into the archive and stop before the live disk fills up."""
+    def __init__(self,source,limit):self.source,self.limit,self.digest,self.seen=source,limit,hashlib.sha256(),0
+    def read(self,count=-1):
+        block=self.source.read(count)
+        self.digest.update(block);self.seen+=len(block)
+        if self.seen>=self.limit:
+            self.limit=self.seen+256*1024**2
+            if shutil.disk_usage(backup).free<RESERVE:raise RuntimeError('The backup would fill the data volume; update postponed.')
+        return block
+RESERVE=3*1024**3
+def archive_online(target):
+    # While the read transaction is open SQLite neither restarts the log nor
+    # checkpoints past the snapshot, so every page changed in the main file
+    # during the copy is also in the log, and the log is copied last. A frame
+    # still being written at its end fails its checksum and is ignored.
+    pigz=shutil.which('pigz');written={}
+    with target.open('xb') as raw:
+        os.chmod(target,0o600)
+        child=subprocess.Popen([pigz,'-1','-p','2','-c'],stdin=subprocess.PIPE,stdout=raw) if pigz else None
+        sink=child.stdin if child else gzip.GzipFile(fileobj=raw,mode='wb',compresslevel=1)
+        try:
+            with tarfile.open(fileobj=sink,mode='w|',bufsize=1024**2) as archive:
+                for path in online:
+                    with contextlib.closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True,timeout=60,isolation_level=None)) as holder:
+                        holder.execute('BEGIN')
+                        if not holder.execute('SELECT COUNT(*) FROM sqlite_master').fetchone()[0]:raise RuntimeError('The live database is empty.')
+                        for part in [path,path.with_name(path.name+'-wal')]:
+                            if not part.is_file():continue
+                            name='data/'+part.relative_to(data).as_posix()
+                            with part.open('rb') as source:
+                                info=archive.gettarinfo(arcname=name,fileobj=source)
+                                guarded=Guarded(source,0);archive.addfile(info,guarded)
+                                written[name]=(info.size,guarded.digest.hexdigest())
+                        holder.execute('ROLLBACK')
+        finally:
+            sink.close()
+            if child:child.wait()
+        if child and child.returncode:raise RuntimeError('Compressing the live database failed.')
+    # Read the whole archive back before anything is stopped.
+    reader=subprocess.Popen([pigz,'-dc',str(target)],stdout=subprocess.PIPE) if pigz else None
+    source=reader.stdout if reader else gzip.open(target,'rb');checked={}
+    try:
+        with tarfile.open(fileobj=source,mode='r|',bufsize=1024**2) as archive:
+            for member in archive:
+                digest=hashlib.sha256();content=archive.extractfile(member)
+                while block:=content.read(1024**2):digest.update(block)
+                checked[member.name]=(member.size,digest.hexdigest())
+    finally:
+        source.close()
+        if reader:reader.wait()
+    if checked!=written or not written:raise RuntimeError('Online database backup verification failed.')
+def catch_up(path):
+    # The log grew while the snapshot was held; move it into the database now
+    # instead of leaving that to the importer's next writes or its shutdown.
+    try:
+        with contextlib.closing(sqlite3.connect(path,timeout=5)) as db:db.execute('PRAGMA wal_checkpoint(PASSIVE)').fetchone()
+    except sqlite3.Error:pass
+if online:
+    try:archive_online(backup/'private-databases-online.tar.gz')
+    except BaseException:
+        (backup/'private-databases-online.tar.gz').unlink(missing_ok=True)
+        override.unlink(missing_ok=True);maintenance.unlink(missing_ok=True)
+        raise
+    for path in online:catch_up(path)
 def finish_large():
-    if not staged:return
+    if not staged:return shutil.rmtree(staging,ignore_errors=True)
     try:
         with tarfile.open(backup/'private-databases.tar.gz','w:gz',compresslevel=1) as archive:
             for relative,copy in staged:archive.add(copy,arcname='data/'+relative)
@@ -236,5 +294,6 @@ except BaseException:
 # window in which a failure would roll the release back.
 try:finish_large()
 except Exception as error:print('Large database backup: '+str(error),file=sys.stderr)
-if (backup/'private-databases.tar.gz').exists():print('Large databases: '+str(backup/'private-databases.tar.gz'))
+for name in ['private-databases-online.tar.gz','private-databases.tar.gz']:
+    if (backup/name).exists():print('Large databases: '+str(backup/name))
 PY

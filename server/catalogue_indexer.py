@@ -19,7 +19,7 @@ _PROFILE_CODES = ','.join("'" + lang + "'" for lang in sorted(PROFILE_LANGUAGES)
 _LANG = "lower(replace(json_extract(spec,'$.source.lang'),'_', '-'))"
 _SCOPE = f"(kind NOT LIKE 'bridge%' OR {_LANG} IS NULL OR substr({_LANG},1,instr({_LANG}||'-','-')-1) IN ({_PROFILE_CODES}))"
 CLAIMABLE=_SCOPE+" AND state IN ('queued','retry','done','partial','stalled') AND due<=?"
-BASE_KINDS=('lib','bridge','remanga','html','omdb','hanime','hanime1','hentaimama','watchhentai','ohentai','hentaihaven','hentaihaven-rule34')
+BASE_KINDS=('lib','bridge','remanga','html','omdb','doramas','hanime','hanime1','hentaimama','watchhentai','ohentai','hentaihaven','hentaihaven-rule34')
 # Per-host request spacing in seconds; LibGroup tolerates a faster pace and
 # slows down again by itself on 429.
 PACE={LIB_HOST:0.6}
@@ -53,7 +53,7 @@ REFRESH_DETAIL=86400
 # walk ~1 450, an OHentai walk ~4 200, a HentaiHaven walk ~1 000 (REST list + each series' episodes), its Rule 34
 # walk ~300 (term dictionaries + clip list): once a week. Project Gutenberg's
 # catalogue feed (one CSV download a run) is read once a week too.
-REFRESH_FIXED={'anilist-trending':3600,'omdb':86400,'hentaimama':7*86400,'watchhentai':7*86400,'ohentai':7*86400,'hentaihaven':7*86400,'hentaihaven-rule34':7*86400,'gutenberg':7*86400}
+REFRESH_FIXED={'anilist-trending':3600,'omdb':86400,'doramas':7*86400,'hentaimama':7*86400,'watchhentai':7*86400,'ohentai':7*86400,'hentaihaven':7*86400,'hentaihaven-rule34':7*86400,'gutenberg':7*86400}
 # Consecutive failures after which a job only retries once a week.
 STALL_AFTER=48
 STALL_RETRY=7*86400
@@ -532,7 +532,7 @@ class Indexer:
             pending_catalogues={domain:count for domain,count in db.execute("SELECT json_extract(spec,'$.domain'),COUNT(*) FROM catalogue_jobs WHERE kind IN ('html','lib','bridge','remanga') AND json_extract(spec,'$.term') IS NOT NULL AND state IN ('queued','retry','running') GROUP BY json_extract(spec,'$.domain')")}
             stored=dict(db.execute('SELECT provider,COUNT(*) FROM catalog_titles GROUP BY provider'))
             from catalogue_sources import source_provider
-            for spec,state,pages,records,error,reason,due,expected in db.execute("SELECT spec,state,pages,records,error,reason,due,expected FROM catalogue_jobs WHERE kind IN ('lib','bridge','remanga','html','mirror','unsupported','anilist','kinobox','books','gutenberg','omdb') ORDER BY id"):
+            for spec,state,pages,records,error,reason,due,expected in db.execute("SELECT spec,state,pages,records,error,reason,due,expected FROM catalogue_jobs WHERE kind IN ('lib','bridge','remanga','html','mirror','unsupported','anilist','kinobox','books','gutenberg','omdb','doramas') ORDER BY id"):
                 spec=json.loads(spec)
                 if '-detail' in spec['type'] or spec['type'].endswith('-vocabulary') or spec.get('term'):continue
                 details=pending_details.get(spec['domain'],0)
@@ -542,7 +542,7 @@ class Indexer:
                 rows.append({'domain':spec['domain'],'name':spec['name'],'status':status,'pages':pages,'indexed':records,'storedTitles':stored.get(source_provider(spec),0),'expected':expected,'pendingDetails':details,'pendingCatalogues':catalogues,'error':reason or error,'retryAt':due if state in {'retry','stalled'} else None})
                 if reason:rows[-1]['failure']=error
                 if state=='stalled':rows[-1]['stalled']=True
-                if spec['type'] in {'omdb','gutenberg'} or spec.get('kind')=='ranobe':rows[-1].pop('storedTitles')  # These sources write to content_titles.
+                if spec['type'] in {'omdb','gutenberg','doramas'} or spec.get('kind')=='ranobe':rows[-1].pop('storedTitles')  # These sources write to content_titles.
                 if spec['type']=='mirror':rows[-1]['mirrorOf']=spec['primary']
                 if self.paused.get(host_of(spec),0)>self.clock():rows[-1]['pausedUntil']=self.paused[host_of(spec)]
             by_domain={r['domain']:r for r in rows}

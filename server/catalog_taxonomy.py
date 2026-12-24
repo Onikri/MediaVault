@@ -204,9 +204,12 @@ def compiled_work_tags(db,manga=False):
     except Exception:return False
     return bool(row and row[0]=='work-tags-v1')
 
-def _signed(policy,kind,genre,tag,excludeGenre,excludeTag):
-    """(field, wanted keys, negative) per filter group; no keys matches nothing."""
-    groups=[]
+def _signed(policy,kind,genre,tag,excludeGenre,excludeTag,section=''):
+    """(field, wanted keys, negative) per filter group; no keys matches nothing.
+
+    A section («Дорамы») is a group of its own category: it narrows the page
+    together with the tags a person picks and never appears among them."""
+    groups=[('sections',[section],False)] if section else []
     for field,raw,negative in [('genres',genre,False),('tags',tag,False),('genres',excludeGenre,True),('tags',excludeTag,True)]:
         try:values=raw if isinstance(raw,(list,tuple)) else json.loads(raw) if str(raw or '').startswith('[') else str(raw or '').split(',')
         except (ValueError,TypeError):
@@ -221,11 +224,11 @@ def _signed(policy,kind,genre,tag,excludeGenre,excludeTag):
         groups.append((field,wanted,negative))
     return groups
 
-def clauses(db,*,kind,genre='',tag='',excludeGenre='',excludeTag='',manga=False):
+def clauses(db,*,kind,genre='',tag='',excludeGenre='',excludeTag='',manga=False,section=''):
     from manga_tag_policy import current
     policy=current()
     result=[];params=[]
-    for field,wanted,negative in _signed(policy,kind,genre,tag,excludeGenre,excludeTag):
+    for field,wanted,negative in _signed(policy,kind,genre,tag,excludeGenre,excludeTag,section):
         if not wanted:
             if not negative:result.append('0')
             continue

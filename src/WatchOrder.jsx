@@ -1,3 +1,4 @@
+import {MOVE} from './motion-tokens.js';
 import {useEffect,useState} from 'react';
 import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
 import {loadWatchOrder} from './franchise-seasons.js';
@@ -23,7 +24,7 @@ export default function WatchOrder({identity,server,onRelated,cached,onLoaded}){
  const start=expanded?0:Math.max(0,Math.min(current-2,items.length-6)),visible=expanded?items:items.slice(start,start+6);
  return <section id="titleWatchOrder" className="watch-order watch-route">
   <div className="section-heading"><h2><ListOrdered size={17}/>Порядок просмотра</h2></div>
-  {hasMain&&<div className="watch-route-modes" role="group" aria-label="Порядок просмотра">{[['main','Основные сезоны'],['release','Все произведения']].map(([id,label])=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>{setMode(id);setExpanded(false);}}>{mode===id&&<motion.span className="watch-route-mode-active" layoutId="watch-route-mode" transition={reduce?{duration:0}:{type:'spring',stiffness:420,damping:36}}/>}<span>{label}</span></button>)}</div>}
+  {hasMain&&<div className="watch-route-modes" role="group" aria-label="Порядок просмотра">{[['main','Основные сезоны'],['release','Все произведения']].map(([id,label])=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>{setMode(id);setExpanded(false);}}>{mode===id&&<motion.span className="watch-route-mode-active" layoutId="watch-route-mode" transition={reduce?{duration:0}:MOVE}/>}<span>{label}</span></button>)}</div>}
   {error?<p className="fine" role="status">{error} <button className="text-link" onClick={()=>setRetry(v=>v+1)}>Повторить</button></p>:!value?<p className="fine" role="status">Получаем связи франшизы…</p>:<>
    <p className="watch-order-note">{mode==='main'&&hasMain?'Продолжения основной истории по связям каталога.':'Все адаптации и ответвления по дате выхода.'} Для разных сюжетных веток единого порядка может не быть.</p>
    {!items.length?<p className="fine">Связанные произведения пока не указаны.</p>:<motion.ol className={!expanded&&items.length>visible.length?'is-clipped':''} layout={!reduce} aria-label={mode==='main'&&hasMain?'Основная история':'Порядок выхода'}>

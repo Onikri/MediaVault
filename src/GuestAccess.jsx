@@ -1,3 +1,4 @@
+import {DRIFT} from './motion-tokens.js';
 import {useEffect,useMemo,useState} from 'react';
 import {motion,useMotionValue,useReducedMotion,useSpring,useTransform} from 'motion/react';
 import {ArrowRight,Eye,EyeOff,LoaderCircle,X} from 'lucide-react';
@@ -16,7 +17,7 @@ function usePosters(){
  return posters;
 }
 function Wall({posters}){
- const reduce=useReducedMotion(),px=useMotionValue(0),py=useMotionValue(0),x=useSpring(px,{stiffness:60,damping:20}),y=useSpring(py,{stiffness:60,damping:20});
+ const reduce=useReducedMotion(),px=useMotionValue(0),py=useMotionValue(0),x=useSpring(px,DRIFT),y=useSpring(py,DRIFT);
  const depth=[useTransform(x,v=>v*-18),useTransform(x,v=>v*-34),useTransform(x,v=>v*-52)],lift=[useTransform(y,v=>v*-12),useTransform(y,v=>v*-24),useTransform(y,v=>v*-38)];
  useEffect(()=>{if(reduce)return;const move=e=>{px.set(e.clientX/innerWidth-.5);py.set(e.clientY/innerHeight-.5);};addEventListener('pointermove',move);return()=>removeEventListener('pointermove',move);},[reduce]);
  const columns=useMemo(()=>{const list=posters.length?posters:Array(18).fill('');return [0,1,2,3,4,5].map(c=>list.filter((_,i)=>i%6===c));},[posters]);

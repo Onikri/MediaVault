@@ -24,7 +24,7 @@ from fastapi.responses import RedirectResponse, Response
 import httpx
 import m3u8
 
-from alloha_browser import NativeSession, SourceInvalid, SourceRefused
+from alloha_browser import MediaUnavailable, NativeSession, SourceInvalid, SourceRefused
 from alloha_bnsi import BnsiSession, MODES
 from alloha_profiles import NativeProfiles, PROFILE_RETRY_INTERVAL
 from source_parser import is_alloha_player, public_url
@@ -32,6 +32,8 @@ from alloha_cache import VodCache, identity as cache_identity
 
 logger = logging.getLogger('mediavault.alloha')
 TTL = 900
+# How long to answer at once after Alloha stopped publishing media altogether.
+OUTAGE_HOLD = 600
 RANGE = re.compile(r'bytes=(?:\d+-\d*|-\d+)$')
 IDENTIFIER = re.compile(r'[A-Za-z0-9_-]{1,100}$')
 
@@ -166,6 +168,12 @@ class AllohaClientBlocked(HTTPException):
                          headers={'X-Alloha-Error': 'client_blocked'})
 
 
+class AllohaUnavailable(HTTPException):
+    def __init__(self):
+        super().__init__(502, 'Alloha сейчас не отдаёт видео: её собственный плеер тоже не получает поток. Выбери другой плеер.',
+                         headers={'X-Alloha-Error': 'media_unavailable'})
+
+
 class AllohaDelivery:
     def __init__(self, directory=None, *, profiles=None, factory=NativeSession, direct_factory=BnsiSession,
                  clock=time.monotonic, queue_timeout=30, session_ttl=TTL, default_mode='bnsi'):
@@ -190,6 +198,8 @@ class AllohaDelivery:
         self.reaper = None
         self.profile_refresher = None
         self.stopping = False
+        self.empty_iframes = set()
+        self.outage_until = 0
         self.preparing = set()
         self.closures = set()
         self.start_lock = asyncio.Lock()
@@ -321,6 +331,15 @@ class AllohaDelivery:
         await self.close_session(session)
         if client_blocked:
             raise AllohaClientBlocked()
+        if isinstance(error, MediaUnavailable):
+            # One title may simply be gone. Two different ones failing in the
+            # full browser with no success in between means Alloha itself.
+            if session.mode == 'browser':
+                if len(self.empty_iframes) < 2:
+                    self.empty_iframes.add(session.iframe)
+                if len(self.empty_iframes) >= 2:
+                    self.outage_until = self.clock() + OUTAGE_HOLD
+            raise AllohaUnavailable()
         if code == 409:
             raise HTTPException(409, 'Alloha временно отказал сессии. Разреши iframe заново.', headers={'Retry-After': '120'})
         if getattr(error, 'status', None) in {404, 410}:
@@ -777,6 +796,9 @@ class AllohaDelivery:
         mode = mode or self.default_mode
         if mode not in MODES:
             raise HTTPException(422, 'Неизвестный режим подключения Alloha.')
+        # After the hold one request goes through again and settles the state.
+        if self.outage_until > self.clock():
+            raise AllohaUnavailable()
         try:
             return await self._resolve(iframe, audio=audio, online_quality=online_quality, referer=referer, mode=mode)
         except HTTPException as direct_error:
@@ -787,7 +809,7 @@ class AllohaDelivery:
             try:
                 return await self._resolve(iframe, audio=audio, online_quality=online_quality, referer=referer, mode='browser')
             except HTTPException as browser_error:
-                if isinstance(browser_error, AllohaClientBlocked) or browser_error.status_code not in {409, 502}:
+                if isinstance(browser_error, (AllohaClientBlocked, AllohaUnavailable)) or browser_error.status_code not in {409, 502}:
                     raise
                 raise HTTPException(direct_error.status_code,
                     'Alloha не отдал рабочий поток через BNSI и браузерный режим.',
@@ -896,6 +918,8 @@ class AllohaDelivery:
             session.expires = self.clock() + self.ttl
             session.refreshed_at = self.clock()
             self.sessions[session.sid] = session
+            self.empty_iframes.clear()
+            self.outage_until = 0
             return self.contract(session)
         except (SourceRefused, SourceInvalid) as error:
             if session:

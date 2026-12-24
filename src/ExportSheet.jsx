@@ -1,3 +1,4 @@
+import {MOVE} from './motion-tokens.js';
 import {useEffect,useRef} from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
@@ -20,7 +21,7 @@ export default function ExportSheet({open,onOpenChange,title,subtitle,destinatio
     onOpenAutoFocus={event=>{event.preventDefault();event.currentTarget?.focus?.({preventScroll:true});}}>
     <motion.section className="export-sheet" tabIndex={-1}
      initial={reduce?{opacity:0}:{opacity:0,y:18,scale:.98}} animate={{opacity:1,y:0,scale:1}} exit={reduce?{opacity:0}:{opacity:0,y:12,scale:.98}}
-     transition={reduce?{duration:.12}:{type:'spring',stiffness:420,damping:36}}>
+     transition={reduce?{duration:.12}:MOVE}>
      <header className="export-sheet-head">
       <div><Dialog.Title>{title}</Dialog.Title>{subtitle&&<p>{subtitle}</p>}</div>
       <Dialog.Close className="export-sheet-close" aria-label="Закрыть окно сохранения"><X size={17}/></Dialog.Close>

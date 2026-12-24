@@ -8,9 +8,9 @@
   --color-burgundy:#89051d;--color-crimson:#ab1023;--color-red-deep:#4e0414;
   --color-petal:#f0e8e5;--color-petal-shadow:#d7b8ac;
   --color-border:rgba(230,221,216,.13);
-  --font-ui:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
-  --font-display:'Manrope','DM Sans',system-ui,sans-serif;
-  --radius-sm:8px;--radius-md:13px;--radius-lg:19px;--radius-xl:27px;
+  --font-ui:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-display:var(--font-ui);
+  --radius-sm:8px;--radius-md:12px;--radius-lg:20px;--radius-xl:28px;
   --ease-expressive:cubic-bezier(.22,1,.36,1);
   --motion-fast:180ms;--motion-standard:300ms;--motion-image:500ms;--motion-slow:700ms;
   font-family:var(--font-ui);font-synthesis:none;
