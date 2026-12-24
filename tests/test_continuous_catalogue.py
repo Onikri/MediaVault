@@ -69,6 +69,19 @@ class ContinuousTests(unittest.TestCase):
   for _ in range(4):self.assertTrue(worker.run_once());self.now+=3
   self.assertEqual(called,list(range(1,8)));self.assertEqual(browse(self.db)['total'],7)
   self.assertEqual(worker.status()['sources'][0]['status'],'done')
+ def test_progress_reads_job_state_without_rescanning_indexed_titles(self):
+  self.seed();worker=Indexer(self.store)
+  with self.db:worker.enqueue({'type':'html','domain':'fixture.example','name':'Fixture','provider':'fixture'})
+  self.assertIsNone(worker.status()['indexed'])
+  worker.count_titles()
+  def authorize(action,table,*args):
+   return sqlite3.SQLITE_DENY if action==sqlite3.SQLITE_READ and table in {'catalog_titles','content_titles'} else sqlite3.SQLITE_OK
+  self.db.set_authorizer(authorize)
+  try:
+   status=worker.status()
+   self.assertEqual(status['indexed'],2)
+   self.assertEqual(status['sources'][0]['status'],'queued')
+  finally:self.db.set_authorizer(None)
  def test_repeated_or_empty_intermediate_pages_are_not_marked_as_completed(self):
   worker=Indexer(self.store,lambda s,c:{'rows':[self.row()],'next':{'page':c['page']+1}},lambda:self.now,interval=0)
   with self.store.lock,self.db:worker.enqueue({'type':'lib','domain':'fixture.example','name':'Fixture','site':1})
