@@ -15,7 +15,7 @@ from urllib.parse import parse_qs, quote, urljoin, urlsplit
 
 import httpx
 
-from alloha_browser import SourceInvalid, SourceRefused, browser_destination
+from alloha_browser import MediaUnavailable, SourceInvalid, SourceRefused, browser_destination
 from source_parser import is_alloha_player
 
 
@@ -169,10 +169,15 @@ class BnsiSession:
         if not token or len(token) > 1024:
             raise SourceInvalid('Alloha iframe does not carry a playback token')
         viewport, act_id, catalog_audio = iframe_data(raw.decode('utf-8', 'replace'), params)
-        payload, _, _, _ = await self.request(self.origin+'/bnsi/movies/'+quote(act_id, safe=''), method='POST',
-            headers={'Origin': self.origin, 'Referer': final, 'Borth': borth(viewport),
-                     'Accept': 'application/json, text/plain, */*', 'X-Requested-With': 'XMLHttpRequest'},
-            data={'token': token, 'av1': 'true', 'autoplay': '0', 'audio': catalog_audio})
+        try:
+            payload, _, _, _ = await self.request(self.origin+'/bnsi/movies/'+quote(act_id, safe=''), method='POST',
+                headers={'Origin': self.origin, 'Referer': final, 'Borth': borth(viewport),
+                         'Accept': 'application/json, text/plain, */*', 'X-Requested-With': 'XMLHttpRequest'},
+                data={'token': token, 'av1': 'true', 'autoplay': '0', 'audio': catalog_audio})
+        except SourceInvalid as error:
+            if error.status in {404, 410}:
+                raise MediaUnavailable('Alloha publishes no media for this iframe', status=error.status) from None
+            raise
         try:
             body = json.loads(payload)
         except (ValueError, UnicodeError) as error:

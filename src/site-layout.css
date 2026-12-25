@@ -16,18 +16,18 @@ html[data-blossom] .morph-search-refine{display:flex;flex-direction:column;gap:8
 html[data-blossom] .morph-search-refine .morph-search-filters{flex-wrap:wrap;gap:4px;margin:0;padding:0;border:0;background:none;overflow:visible}
 html[data-blossom] .morph-search-refine .morph-search-chip{height:32px;padding:0 14px;font-size:12px}
 html[data-blossom] .morph-search-facets{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-html[data-blossom] .morph-search-facets label{display:inline-flex;align-items:center;gap:8px;min-width:0;padding-left:12px;border-radius:14px;background:rgba(255,255,255,.04);font-size:11px;font-weight:600;color:#a5a6b3}
-html[data-blossom] .morph-search-facets .mv-select-trigger{height:32px;min-width:112px;border-radius:14px;background:rgba(255,255,255,.05);font-size:12px;color:#f1f1f5}
-html[data-blossom] .morph-search-reset{height:32px;padding:0 12px;border:0;border-radius:14px;background:none;color:#c8c9d3;font:600 12px inherit;cursor:pointer}
+html[data-blossom] .morph-search-facets label{display:inline-flex;align-items:center;gap:8px;min-width:0;padding-left:12px;border-radius:16px;background:rgba(255,255,255,.04);font-size:11px;font-weight:600;color:#a5a6b3}
+html[data-blossom] .morph-search-facets .mv-select-trigger{height:32px;min-width:112px;border-radius:16px;background:rgba(255,255,255,.05);font-size:12px;color:#f1f1f5}
+html[data-blossom] .morph-search-reset{height:32px;padding:0 12px;border:0;border-radius:16px;background:none;color:#c8c9d3;font:600 12px inherit;cursor:pointer}
 html[data-blossom] .morph-search-reset:hover{color:#fff;background:rgba(255,255,255,.06)}
 html[data-blossom] .morph-search-footer{padding:9px 12px 3px}
 html[data-blossom] .morph-search-results{margin-top:6px}
 
 /* ---------- Bigger cards ---------- */
 @media (--desktop){
- html[data-blossom] .blossom-catalog-content .catalog-grid.catalog-layout-grid{grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:26px 20px}
+ html[data-blossom] .blossom-catalog-content .catalog-grid.catalog-layout-grid{grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:24px 20px}
  html[data-blossom] .blossom-catalog-content .catalog-layout-compact{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
- html[data-blossom] .media-grid.library-layout-grid{grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:26px 20px}
+ html[data-blossom] .media-grid.library-layout-grid{grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:24px 20px}
  html[data-blossom] .media-grid.library-layout-compact{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
  html[data-blossom] .carousel-rail{grid-auto-columns:minmax(200px,calc((100% - 5*18px)/6))}
 }
@@ -36,7 +36,7 @@ html[data-blossom] .morph-search-results{margin-top:6px}
 @media (--desktop){html[data-blossom] .title-page .mv-title-layout{grid-template-columns:minmax(0,1fr) clamp(300px,22vw,360px);gap:clamp(28px,2.6vw,44px)}}
 
 /* Collection toolbar: one calm row, rounded surfaces, no outlines. */
-html[data-blossom] .admin-bar{border:0;border-radius:22px;background:var(--color-surface);padding:12px}
+html[data-blossom] .admin-bar{border:0;border-radius:20px;background:var(--color-surface);padding:12px}
 html[data-blossom] .collection-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 html[data-blossom] .collection-add{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--color-canvas-soft)}
 html[data-blossom] .collection-actions .btn{height:40px;border:0;border-radius:999px;padding:0 18px;box-shadow:none}
@@ -46,7 +46,7 @@ html[data-blossom] .collection-sync{background:var(--color-canvas-soft)}
 html[data-blossom] .collection-refresh{margin-left:auto;width:40px;height:40px;border:0;border-radius:50%;background:var(--color-canvas-soft)}
 html[data-blossom] .admin-bar .upload-options{border:0;border-radius:16px;background:var(--color-canvas-soft);padding:2px 14px}
 html[data-blossom] .admin-bar .upload-options>summary{padding:10px 0;font-size:12px;font-weight:600;color:var(--color-on-muted);cursor:pointer}
-html[data-blossom] .morph-search-footer .morph-search-frame{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border:0;border-radius:999px;background:rgba(255,255,255,.06);color:#e6e6ee;font:600 11.5px/1 var(--font-ui,system-ui);cursor:pointer}
+html[data-blossom] .morph-search-footer .morph-search-frame{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border:0;border-radius:999px;background:rgba(255,255,255,.06);color:#e6e6ee;font:600 12px/1 var(--font-ui,system-ui);cursor:pointer}
 html[data-blossom] .morph-search-footer .morph-search-frame:hover{background:rgba(255,255,255,.1);color:#fff}
 
 /* Title showcase starts at the very top, behind the navbar: no black band. */
@@ -62,7 +62,7 @@ html[data-blossom] .page-title-row{align-items:flex-end}
 html[data-blossom] .catalog-search-wrap>.search-bar.catalog-search{max-width:none;width:100%}
 /* Calm surfaces instead of outlined boxes. */
 html[data-blossom] .online-access{border:0;background:var(--color-surface);border-radius:20px}
-html[data-blossom] .empty-state{border:0;background:var(--color-surface);border-radius:24px}
+html[data-blossom] .empty-state{border:0;background:var(--color-surface);border-radius:28px}
 html[data-blossom] .profile-actions .btn-secondary,html[data-blossom] .import-library-dialog .btn-secondary{border:0;background:var(--color-surface-raised,rgb(255 255 255 / .08))}
 /* Section rhythm: the same vertical gap between blocks everywhere. */
 html[data-blossom] .app-main>.page-title-row+*{margin-top:0}

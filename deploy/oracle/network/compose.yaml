@@ -105,16 +105,21 @@ services:
     image: caomingjun/warp@sha256:61b7efc9783619f491628ac5f473fd6eecf941bb15173f30b4654e9e614618bb
     container_name: mediavault-warp
     restart: unless-stopped
+    init: true
+    entrypoint: ["/bin/bash", "/usr/local/bin/warp-watchdog.sh"]
+    command: ["/entrypoint.sh"]
     # The image starts warp-svc and its TUN device through sudo, so it keeps Docker's
     # default capabilities plus NET_ADMIN; it publishes no port and joins only `sources`.
     cap_add: [NET_ADMIN]
     sysctls:
       net.ipv6.conf.all.disable_ipv6: "0"
-    mem_limit: 512m
-    memswap_limit: 512m
+    mem_limit: 1024m
+    memswap_limit: 1024m
     cpus: 0.5
     pids_limit: 256
-    volumes: ["./warp:/var/lib/cloudflare-warp"]
+    volumes:
+      - ./warp:/var/lib/cloudflare-warp
+      - ./warp-watchdog.sh:/usr/local/bin/warp-watchdog.sh:ro
     healthcheck:
       test: [CMD-SHELL, /healthcheck/index.sh]
       interval: 60s

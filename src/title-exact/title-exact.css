@@ -10,7 +10,7 @@
 html[data-blossom] .app-shell:has(.kt-host) > .app-main:has(.kt-host) { width: 100%; max-width: none; margin-inline: 0; padding-top: 0; padding-inline: 0; }
 html[data-blossom] .kt-host { position: relative; width: 100%; margin-inline: 0; }
 html[data-blossom] #root:has(.kt-host) { overflow-x: clip; }
-html[data-blossom] .mv-tw { font-family: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji'; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+html[data-blossom] .mv-tw { font-family: var(--font-ui); line-height: 1.5; -webkit-font-smoothing: antialiased; }
 
 /* Minimal reset inside the page, at zero specificity so Tailwind utilities win. */
 /* Tailwind's border base (preflight is off): without it border-t / border-l set
@@ -40,7 +40,7 @@ html[data-blossom] .mv-tw .content-corridor { color: #fff; }
 html[data-blossom] .kt-capsules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-height: none; overflow: visible; padding: 0; }
 @media (--above-phone) { html[data-blossom] .kt-capsules { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (--desktop) { html[data-blossom] .kt-capsules { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
-html[data-blossom] .kt-capsule { width: 100%; min-width: 0; margin: 0; padding: 12px 0; border-radius: 16px; border: 1px solid rgba(255,255,255,.07); font: 600 12px/1 ui-sans-serif, system-ui, sans-serif; color: #d4d4d8; cursor: pointer; text-align: center;
+html[data-blossom] .kt-capsule { width: 100%; min-width: 0; margin: 0; padding: 12px 0; border-radius: 16px; border: 1px solid rgba(255,255,255,.07); font: 600 12px/1 var(--font-ui); color: #d4d4d8; cursor: pointer; text-align: center;
   background: linear-gradient(to bottom, rgba(255,255,255,.06), rgba(255,255,255,.015)); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); backdrop-filter: blur(12px); transition: color .3s, border-color .3s, transform .3s, box-shadow .3s, background .3s; }
 html[data-blossom] .kt-capsule:hover { color: #fff; border-color: rgba(255,255,255,.2); transform: translateY(-2px); }
 html[data-blossom] .kt-capsule[aria-pressed='true'] { color: #fff; border-color: rgb(253 164 175 / .35); background: linear-gradient(to bottom, rgb(244 63 94 / .6), rgb(190 18 60 / .45)); box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 10px 26px -8px rgba(225,29,72,.65); }
@@ -56,13 +56,13 @@ html[data-blossom][data-title-exact] .online-watch .watch-episode-browser { marg
 /* Episodes: a small-caps heading with the count, the season as a glass pill,
    capsules on one even grid from the player's left edge. */
 html[data-blossom][data-title-exact] .online-watch .watch-episodes-heading { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 0; }
-html[data-blossom][data-title-exact] .online-watch .watch-episodes-heading > h3 { margin: 0; font: 600 10px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .22em; text-transform: uppercase; color: #fb7185; }
+html[data-blossom][data-title-exact] .online-watch .watch-episodes-heading > h3 { margin: 0; font: 600 10px/1 var(--font-ui); letter-spacing: .22em; text-transform: uppercase; color: #fb7185; }
 html[data-blossom][data-theme='noir'][data-title-exact] .online-watch .watch-episodes-heading > h3 { color: #fff; }
 html[data-blossom][data-title-exact] .online-watch .watch-episodes-heading > span { font: 500 11px/1 ui-monospace, monospace; color: #71717a; }
 html[data-blossom][data-title-exact] .online-watch .watch-episodes-heading > select {
   margin-left: auto; height: 34px; min-height: 0; padding: 0 34px 0 14px; border: 1px solid rgba(255,255,255,.08); border-radius: 999px; -webkit-appearance: none; appearance: none; cursor: pointer;
   background: rgba(255,255,255,.05) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 13px center;
-  color: #fff; font: 600 12px/1 ui-sans-serif, system-ui, sans-serif; color-scheme: dark; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); transition: background-color .2s, border-color .2s;
+  color: #fff; font: 600 12px/1 var(--font-ui); color-scheme: dark; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); transition: background-color .2s, border-color .2s;
 }
 html[data-blossom][data-title-exact] .online-watch .watch-episodes-heading > select:hover { background-color: rgba(255,255,255,.09); border-color: rgba(255,255,255,.16); }
 html[data-blossom][data-title-exact] .online-watch .watch-episode-grid.kt-capsules { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin: 0; padding: 0; }

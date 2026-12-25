@@ -1,13 +1,15 @@
+import {MOVE} from './motion-tokens.js';
 import {knownMusicDuration} from './music-duration.js';
 import {useEffect,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore} from 'react';
 import {createPortal} from 'react-dom';
 import {AnimatePresence,motion,useMotionValue,useReducedMotion} from 'motion/react';
-import {X,Play,Pause,Music2,Heart,ExternalLink,SkipBack,SkipForward,Volume2,ListMusic,ChevronDown,Headphones,Settings2,ArrowLeft,Maximize2,Minimize2} from 'lucide-react';
+import {X,Play,Pause,Music2,Heart,ExternalLink,SkipBack,SkipForward,Volume2,ListMusic,ChevronDown,Headphones,Settings2,ArrowLeft,Maximize2,Minimize2,Download} from 'lucide-react';
 import {musicSnapshot,subscribeMusic,closeMusic,stepMusic,playMusic} from './music-player.js';
 import {toggleTrack,tracks} from './music-library.js';
 import {disconnectMusic} from './music-connectors.js';
 import MusicConnections from './MusicConnections.jsx';
 import {openYouTubeAudio,openMusicAudio} from './youtube-audio.js';
+import {saveAudio} from './music-save.js';
 import {musicIslandLayout} from './music-island.js';
 import {cursorMusicTime} from './music-timeline.js';
 import './music-dock.css';
@@ -141,6 +143,9 @@ export default function MiniMusicPlayer({userId,prepareStream,readWhole,resolveI
  useEffect(()=>{const stop=()=>pause();addEventListener('mediavault-tts-playing',stop);return()=>removeEventListener('mediavault-tts-playing',stop);},[]);
  const displayTitle=identity.title||metadata?.title||track?.title;
  const cover=imageURL(track?.cover||metadata?.cover||(youtube&&/^[\w-]{11}$/.test(selected)?'https://i.ytimg.com/vi/'+selected+'/hqdefault.jpg':'')),art=<MusicArtwork src={cover!==failedCover?cover:''} playing={playing} onError={()=>setFailedCover(cover)}/>;
+ // The file comes from the stream that is already open, so nothing is prepared twice.
+ const [saveState,setSaveState]=useState('');useEffect(()=>setSaveState(''),[state?.request]);
+ const saveFile=async()=>{setSaveState('0%');try{const where=await saveAudio(source,{title:displayTitle,artist:identity.artist||metadata?.artists?.join(', ')||'',onProgress:value=>setSaveState(Math.round(value*100)+'%')});setSaveState(where==='folder'?'Сохранено в твою папку':'Сохранено в загрузки');}catch(e){setSaveState('');setError(e.message||'Не удалось сохранить песню.');}};
  const favorite=()=>{toggleTrack(userId,{...track,title:displayTitle,item:undefined,file:undefined,url:track.source==='url'?track.url:undefined,cover:cover||undefined});setSaved(v=>!v);};
  const playingEvent=()=>{setError('');setPlaying(true);dispatchEvent(new Event('mediavault-music-playing'));};
  const canPlay=!!track&&!busy&&(!!source||serverAudio&&!!selected);
@@ -148,7 +153,7 @@ export default function MiniMusicPlayer({userId,prepareStream,readWhole,resolveI
  const controls=(detail=false)=><div className="music-dock-controls"><button aria-label="Предыдущая песня" disabled={!state?.index} onClick={()=>stepMusic(-1)}><SkipBack size={16}/></button><button className="music-play" aria-label={detail?(playing?'Пауза в подробностях':'Продолжить в подробностях'):(playing?'Пауза музыки':'Продолжить музыку')} onClick={toggle} disabled={!canPlay}>{playing?<Pause size={18}/>:<Play size={18}/>}</button><button aria-label="Следующая песня" disabled={!state||state.index>=state.queue.length-1} onClick={()=>stepMusic(1)}><SkipForward size={16}/></button></div>;
  const bar=track?<div ref={barElement} className={'music-bar'+(playing?' is-playing':'')+(barHovered?' is-hovered':'')+(barKeyboard?' is-keyboard-open':'')+(nav&&navFull?' is-nav-expanded':'')+(scrubPreview?' is-scrubbing':'')} onClick={event=>{if(nav&&!event.target.closest('button,input,a,[role=slider]'))toggleBarMode();}} onPointerLeave={event=>{if(event.pointerType==='mouse'){setBarHovered(false);setBarKeyboard(false);const focused=document.activeElement;if(focused&&event.currentTarget.contains(focused))focused.blur();}}} onFocusCapture={event=>{if(keyboardNavigation.current&&event.target.matches(':focus-visible'))setBarKeyboard(true);}} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget))setBarKeyboard(false);}}>
    <button ref={circle} className={'music-shared-cover '+(navFull?'music-full-play':'music-disc')} aria-label={navFull?(playing?'Пауза музыки':'Продолжить музыку'):'Открыть музыкальный плеер'} aria-expanded={nav?navFull:expanded} disabled={navFull&&!canPlay} onPointerDown={navFull?onCircleDown:undefined} onPointerMove={navFull?onCircleMove:undefined} onPointerUp={navFull?onCircleUp:undefined} onPointerCancel={navFull?onCircleUp:undefined} onClick={()=>{if(circleSkipClick.current){circleSkipClick.current=false;return;}if(navFull)toggle();else if(nav)toggleBarMode();else setExpanded(v=>!v);}} title={'Громкость '+Math.round(volume*100)+'% · колесо или вертикальный жест'} style={{'--volume-percent':Math.round(volume*100)+'%'}}>
-   <motion.span className="music-cover-scale" initial={false} animate={{scale:navFull?1:30/38}} transition={reduce?{duration:0}:{type:'spring',stiffness:420,damping:30,mass:.8}}><span className="music-full-art" aria-hidden="true">{art}</span><span className="music-full-ring" aria-hidden="true"/><span className="music-cover-control">{playing?<Pause size={24}/>:<Play size={24}/>}</span></motion.span>
+   <motion.span className="music-cover-scale" initial={false} animate={{scale:navFull?1:30/38}} transition={reduce?{duration:0}:MOVE}><span className="music-full-art" aria-hidden="true">{art}</span><span className="music-full-ring" aria-hidden="true"/><span className="music-cover-control">{playing?<Pause size={24}/>:<Play size={24}/>}</span></motion.span>
   </button>
  <div className="music-bar-primary">
 
@@ -172,11 +177,11 @@ export default function MiniMusicPlayer({userId,prepareStream,readWhole,resolveI
   <button className="music-full-lyrics" aria-label={expanded?'Свернуть музыкальный плеер':'Развернуть музыкальный плеер'} title={expanded?'Свернуть музыкальный плеер':'Развернуть музыкальный плеер'} aria-expanded={expanded} onClick={()=>{if(expanded)collapse();else{setExpanded(true);setConnections(false);setQueue(false);setLyricsOpen(true);}}}><motion.span key={String(expanded)} initial={reduce?false:{opacity:0,scale:.65,rotate:-35}} animate={{opacity:1,scale:1,rotate:0}} transition={GLASS_ENTER}>{expanded?<Minimize2 size={16}/>:<Maximize2 size={16}/>}</motion.span></button>
   <button className="music-full-next" aria-label="Следующая песня" disabled={!state||state.index>=state.queue.length-1} onClick={()=>stepMusic(1)}><SkipForward size={21}/></button>
   <AnimatePresence initial={false}>
-   {scrubPreview&&<motion.div key="seek" className="music-seek-surface" role="status" aria-label={'Перемотка '+clock(scrubPreview.time)} initial={{opacity:0,scaleY:.75}} animate={{opacity:1,scaleY:1}} exit={{opacity:0,scaleY:.78}} transition={{type:'spring',stiffness:420,damping:30,mass:.65}}>
+   {scrubPreview&&<motion.div key="seek" className="music-seek-surface" role="status" aria-label={'Перемотка '+clock(scrubPreview.time)} initial={{opacity:0,scaleY:.75}} animate={{opacity:1,scaleY:1}} exit={{opacity:0,scaleY:.78}} transition={MOVE}>
     <motion.div className="music-seek-fill" style={{width:scrubPosition}}/>
     <motion.span className="music-seek-marker" style={{left:scrubPosition}}/>
-    <motion.span className="music-seek-triangle" initial={{x:-18,scale:.85,opacity:1}} animate={{x:0,scale:.45,opacity:0}} transition={{type:'spring',stiffness:390,damping:28,mass:.55}}><Play size={19}/></motion.span>
-    <motion.span className="music-seek-clock" initial={{opacity:0,scale:.64,filter:'blur(4px)'}} animate={{opacity:1,scale:1,filter:'blur(0px)'}} exit={{opacity:0,scale:.78,filter:'blur(4px)'}} transition={{type:'spring',stiffness:450,damping:30,delay:.1}}><span className="music-seek-time">{clock(scrubPreview.time)}</span></motion.span>
+    <motion.span className="music-seek-triangle" initial={{x:-18,scale:.85,opacity:1}} animate={{x:0,scale:.45,opacity:0}} transition={MOVE}><Play size={19}/></motion.span>
+    <motion.span className="music-seek-clock" initial={{opacity:0,scale:.64,filter:'blur(4px)'}} animate={{opacity:1,scale:1,filter:'blur(0px)'}} exit={{opacity:0,scale:.78,filter:'blur(4px)'}} transition={{...MOVE,delay:.1}}><span className="music-seek-time">{clock(scrubPreview.time)}</span></motion.span>
    </motion.div>}
   </AnimatePresence>
  </div>
@@ -189,7 +194,7 @@ export default function MiniMusicPlayer({userId,prepareStream,readWhole,resolveI
  const pill='inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white/[0.06] hover:bg-white/[0.1] text-[12px] text-zinc-200 hover:text-white transition-colors disabled:opacity-40';
  const section='rounded-2xl border border-white/[0.06] bg-white/[0.02]';
  const panel=<div className="mv-tw" style={{display:'contents'}}><motion.aside ref={island} className={'music-island fixed rounded-[26px] border border-white/[0.08] bg-[#12080d]/[0.82] backdrop-blur-2xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_30px_70px_-24px_rgba(0,0,0,0.95)] overflow-hidden text-white origin-top-right'+(expanded?' is-expanded':'')+(playing?' is-playing':'')} initial={false}
-  animate={expanded?{opacity:1,y:0,scale:1,filter:'blur(0px)'}:{opacity:0,y:-10,scale:.94,filter:'blur(6px)'}} transition={reduce?{duration:0}:{type:'spring',stiffness:420,damping:34,mass:.8}}
+  animate={expanded?{opacity:1,y:0,scale:1,filter:'blur(0px)'}:{opacity:0,y:-10,scale:.94,filter:'blur(6px)'}} transition={reduce?{duration:0}:MOVE}
   style={{left:islandBox.left,top:islandBox.top,width:islandBox.width,zIndex:1150,pointerEvents:expanded?'auto':'none'}} inert={!expanded} aria-hidden={!expanded} role="dialog" aria-modal="false" aria-label="Музыкальный мини-плеер"
   onPointerDown={e=>{gesture.current={y:e.clientY,id:e.pointerId};}} onPointerUp={e=>{if(gesture.current?.id===e.pointerId&&e.clientY-gesture.current.y>70&&!e.target.closest('input,select,button,.kt-queue,.music-connections'))collapse();gesture.current=null;}}>
   <span aria-hidden="true" className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-rose-400/40 to-transparent"/>
@@ -203,6 +208,7 @@ export default function MiniMusicPlayer({userId,prepareStream,readWhole,resolveI
     <div className="flex items-center gap-3">
      <span className="relative w-14 h-14 shrink-0 rounded-2xl overflow-hidden bg-white/[0.05] [&_.music-artwork]:absolute [&_.music-artwork]:inset-0 [&_.music-artwork-vinyl]:absolute [&_.music-artwork-vinyl]:inset-0 [&_.music-artwork-vinyl]:grid [&_.music-artwork-vinyl]:place-items-center [&_img]:w-full [&_img]:h-full [&_img]:object-cover">{art}</span>
      <span className="flex-1 min-w-0" translate="no"><strong className="block text-[14px] font-bold leading-snug line-clamp-2">{displayTitle}</strong><small className="block mt-0.5 truncate text-[11px] text-zinc-400">{identity.artist||metadata?.artists?.join(', ')||'Исполнитель не указан'}</small></span>
+     {serverAudio&&<button className={iconButton} aria-label="Скачать песню" title="Скачать песню" disabled={!source||saveState.endsWith('%')} onClick={saveFile}><Download size={16}/></button>}
      <button className={iconButton+(saved?' !text-rose-400':'')} aria-label="Музыку в избранное" disabled={track.source==='file'} aria-pressed={saved} onClick={favorite}><Heart size={16} fill={saved?'currentColor':'none'}/></button>
     </div>
     <div className="flex items-center gap-2.5 text-[10px] font-mono tabular-nums text-zinc-500"><span className="w-8">{clock(time)}</span><input className={range} type="range" min="0" max={duration||1} step="0.1" value={Math.min(time,duration||1)} disabled={!duration} style={{background:`linear-gradient(90deg, #f43f5e ${pct(time)}, rgba(255,255,255,.15) ${pct(time)})`}} aria-label="Позиция музыки в подробностях" onChange={e=>seek(e.target.value)}/><span className="w-8 text-right">{clock(duration)}</span></div>
@@ -215,6 +221,7 @@ export default function MiniMusicPlayer({userId,prepareStream,readWhole,resolveI
      <label className="flex items-center gap-2 w-24 text-zinc-400"><Volume2 size={14} className="shrink-0"/><input className={range} type="range" min="0" max="1" step="0.05" value={volume} style={{background:`linear-gradient(90deg, #f4f4f5 ${volume*100}%, rgba(255,255,255,.15) ${volume*100}%)`}} onChange={e=>setVolume(Number(e.target.value))} aria-label="Громкость музыки"/></label>
     </div>
     {busy&&<p className="m-0 text-[11px] text-zinc-400" role="status">Подготавливаем аудио…</p>}
+    {saveState&&<p className="m-0 text-[11px] text-zinc-400" role="status">{saveState.endsWith('%')?<>Скачиваем песню · {saveState}</>:saveState}</p>}
     <AnimatePresence initial={false}>{queue&&<motion.div key="queue" className="kt-queue overflow-hidden" initial={{height:0,opacity:0}} animate={{height:'auto',opacity:1}} exit={{height:0,opacity:0}} transition={{duration:reduce?0:.25,ease:[.22,1,.36,1]}}>
      <div className={section+' p-1.5'}><p className="m-0 px-2 py-1.5 text-[10px] uppercase tracking-[0.18em] text-zinc-500">Далее в очереди</p>{state.queue.map((t,i)=><button key={t.id} aria-current={i===state.index} onClick={()=>playMusic(t,state.queue)} className={'w-full flex items-center gap-2.5 px-2 py-1.5 rounded-xl text-left text-[12px] transition-colors '+(i===state.index?'bg-white/[0.07] text-white':'text-zinc-300 hover:bg-white/[0.05] hover:text-white')}><span className="w-5 text-right font-mono text-[10px] text-zinc-500">{i+1}</span><span className="flex-1 min-w-0 truncate" translate="no">{t.title}</span>{i===state.index&&<span className="flex items-end gap-[2px] h-3" aria-hidden="true">{[0,1,2].map(b=><span key={b} className="w-[2px] h-full rounded-full bg-rose-400" style={{animation:`mvEq .8s ${b*.12}s ease-in-out infinite alternate`}}/>)}</span>}</button>)}</div>
     </motion.div>}</AnimatePresence>

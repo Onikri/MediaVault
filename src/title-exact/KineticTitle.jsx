@@ -61,7 +61,7 @@ function HeroGlow({className, color}) {
 export default function KineticTitle({
   sections, isNoir = false, morphEnabled: morphAllowed = true,
   backdrop, nativeName, poster, posterTop, posterAge, posterKicker, posterTitle, sourceLabel, sourceDetail,
-  kindLabel, seasonLabel, originalName, name, score, scoreSource, status, runtimeLabel, genres = [],
+  kindLabel, seasonLabel, seasonHref, originalName, name, score, scoreSource, status, statusHref, runtimeLabel, genres = [], genreHref,
   description, cta, onTrailers, bookmark, share, onDownload, extraActions,
   episodes, ratings = [], facts = [], rating, onBack, backLabel, backId,
 }) {
@@ -133,6 +133,24 @@ export default function KineticTitle({
   const heroTitleBlur = heroRatio > 0.08 ? Math.min(10, (heroRatio - 0.08) * 16) : 0;
   const watchId = sections[0]?.id;
   const shownRating = hoverRating || rating?.value || 0;
+  const ratingMeter = rating && (
+    <div className="pt-5 border-t border-white/[0.08] space-y-2.5">
+      <div className="flex items-center justify-between text-[11px]">
+        <span className="uppercase tracking-[0.18em] text-zinc-500">Твоя оценка</span>
+        <span className="font-mono font-semibold tabular-nums text-white">{shownRating || '—'}<span className="text-zinc-500">/10</span></span>
+      </div>
+      <div className="grid grid-cols-10 gap-1" role="group" aria-label="Оценить произведение" onMouseLeave={() => setHoverRating(0)}>
+        {Array.from({ length: 10 }).map((_, i) => {
+          const val = i + 1, isFilled = val <= shownRating;
+          return <button key={val} type="button" aria-label={'Оценка ' + val} aria-pressed={rating.value === val} disabled={rating.disabled}
+            onMouseEnter={() => setHoverRating(val)} onClick={() => rating.onRate(val)} className="group flex flex-col items-center gap-1.5 py-1">
+            <span className={`text-[10px] font-mono tabular-nums transition-colors ${val === shownRating ? 'text-white font-bold' : isFilled ? 'text-zinc-300' : 'text-zinc-600 group-hover:text-zinc-300'}`}>{val}</span>
+            <span className={`h-[2px] w-full rounded-full transition-all ${isFilled ? (isNoir ? 'bg-white' : 'bg-rose-500 shadow-[0_0_8px_rgba(225,29,72,0.7)]') : 'bg-white/10 group-hover:bg-white/30'}`} />
+          </button>;
+        })}
+      </div>
+    </div>
+  );
   const sectionViews = useMemo(() => sections.map((section, index) => (
     <KineticSectionBlock key={section.id} id={section.id} sectionIndex={index} enabled={morphEnabled && !section.still} isNoir={isNoir}>
       {section.id === watchId ? <div id="title-watch-anchor" className="kt-watch">{section.node}</div> : section.node}
@@ -195,30 +213,35 @@ export default function KineticTitle({
           background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
           background-size: 16px 16px;
         }
+        .kt-corridor-frame {
+          /* The title also lives in the narrower library shell. Use the
+             available width rather than the browser window for its gutters. */
+          container: title-corridor / inline-size;
+        }
         .content-corridor {
           width: 100%;
           padding-left: 1rem;
           padding-right: 1rem;
         }
-        @media (min-width: 640px) {
+        @container title-corridor (min-width: 640px) {
           .content-corridor {
             padding-left: 2rem;
             padding-right: 2rem;
           }
         }
-        @media (min-width: 768px) {
+        @container title-corridor (min-width: 768px) {
           .content-corridor {
             padding-left: 164px;
             padding-right: 2rem;
           }
         }
-        @media (min-width: 1024px) {
+        @container title-corridor (min-width: 1024px) {
           .content-corridor {
             padding-left: 204px;
             padding-right: 2.5rem;
           }
         }
-        @media (min-width: 1280px) {
+        @container title-corridor (min-width: 1280px) {
           .content-corridor {
             width: auto;
             max-width: 1320px;
@@ -238,7 +261,7 @@ export default function KineticTitle({
       <div ref={heroRef} inert={heroCovered} data-covered={heroCovered||undefined}
         onMouseMove={event=>updateHeroPointer({x:event.clientX,y:event.clientY})} onMouseLeave={()=>updateHeroPointer(null)}
         className="kt-hero sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-end z-0">
-        <div className="absolute inset-0 will-change-transform transition-[filter] duration-200"
+        <div className="kt-hero-backdrop absolute inset-0 will-change-transform transition-[filter] duration-200"
           style={{
             transform: `scale(${(1.01 + heroRatio * 0.09).toFixed(3)}) translate3d(calc(var(--hero-pointer-x, 0) * -10px), calc(var(--hero-pointer-y, 0) * -7px), 0)`,
             filter: heroRatio > 0.04 ? `blur(${(heroRatio * 12).toFixed(1)}px) brightness(${(1 - heroRatio * 0.52).toFixed(2)})` : 'none',
@@ -323,7 +346,7 @@ export default function KineticTitle({
                   <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shadow-[0_0_10px_#e11d48]" />
                   {kindLabel}
                 </span>
-                {seasonLabel && <><span className="h-[1px] w-7 bg-white/20 origin-left" /><span>{seasonLabel}</span></>}
+                {seasonLabel && <><span className="h-[1px] w-7 bg-white/20 origin-left" />{seasonHref?<a href={seasonHref} className="hover:text-white hover:underline">{seasonLabel}</a>:<span>{seasonLabel}</span>}</>}
                 {originalName && <><span className="hidden sm:inline text-white/25">·</span>
                   <span className="hidden sm:inline normal-case tracking-[0.04em] text-zinc-400 font-normal" translate="no">{originalName}</span></>}
               </div>
@@ -354,11 +377,24 @@ export default function KineticTitle({
                   </span>
                   <span className="h-3.5 w-[1px] bg-white/15" />
                 </>}
-                {status && <><span className="text-zinc-200">{status}</span><span className="h-3.5 w-[1px] bg-white/15" /></>}
+                {status && <>{statusHref?<a className="anime-status text-zinc-200 hover:text-white hover:underline" href={statusHref}>{status}</a>:<span className="text-zinc-200">{status}</span>}<span className="h-3.5 w-[1px] bg-white/15" /></>}
                 {runtimeLabel && <span className="tabular-nums text-zinc-300">{runtimeLabel}</span>}
-                {genres.length > 0 && <><span className="h-3.5 w-[1px] bg-white/15 hidden sm:inline-block" />
-                  <span className="text-zinc-400 hidden sm:inline">{genres.slice(0, 3).join(' · ')}</span></>}
+                {genres.length > 0 && (genreHref ? <span className="flex flex-wrap gap-x-2 text-zinc-400">
+                  {genres.slice(0, 3).map(genre=><a key={genre} href={genreHref(genre)} className="hover:text-white hover:underline">{genre}</a>)}
+                </span> : <><span className="h-3.5 w-[1px] bg-white/15 hidden sm:inline-block" />
+                  <span className="text-zinc-400 hidden sm:inline">{genres.slice(0, 3).join(' · ')}</span></>)}
               </div>
+
+              {facts.length > 0 && (
+                <dl className="kt-compact-facts flex flex-wrap gap-x-4 gap-y-2 text-[12px] lg:hidden">
+                  {facts.map(([label, value]) => (
+                    <div key={label} className="min-w-0 max-w-full">
+                      <dt className="text-zinc-400">{label}</dt>
+                      <dd className="kt-fact flex flex-wrap gap-x-2 break-words text-zinc-200">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
 
               <div className="max-w-xl space-y-2"
                 style={{ opacity: heroLoaded ? 1 : 0, transform: heroLoaded ? 'translate3d(0,0,0)' : 'translate3d(0,18px,0)', transition: 'all 850ms cubic-bezier(0.16, 1, 0.3, 1) 420ms' }}>
@@ -395,6 +431,7 @@ export default function KineticTitle({
                   {extraActions}
                 </div>
               </div>
+              {rating && <div className="max-w-sm lg:hidden">{ratingMeter}</div>}
             </div>
 
             {/* КОЛОНКА 3: БЕЗРАМОЧНАЯ АРХИТЕКТУРНАЯ ТЕЛЕМЕТРИЯ MEDIAVAULT */}
@@ -452,24 +489,7 @@ export default function KineticTitle({
                 </div>
               )}
 
-              {rating && (
-                <div className="pt-5 border-t border-white/[0.08] space-y-2.5">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="uppercase tracking-[0.18em] text-zinc-500">Твоя оценка</span>
-                    <span className="font-mono font-semibold tabular-nums text-white">{shownRating || '—'}<span className="text-zinc-500">/10</span></span>
-                  </div>
-                  <div className="grid grid-cols-10 gap-1" role="group" aria-label="Оценить произведение" onMouseLeave={() => setHoverRating(0)}>
-                    {Array.from({ length: 10 }).map((_, i) => {
-                      const val = i + 1, isFilled = val <= shownRating;
-                      return <button key={val} type="button" aria-label={'Оценка ' + val} aria-pressed={rating.value === val} disabled={rating.disabled}
-                        onMouseEnter={() => setHoverRating(val)} onClick={() => rating.onRate(val)} className="group flex flex-col items-center gap-1.5 py-1">
-                        <span className={`text-[10px] font-mono tabular-nums transition-colors ${val === shownRating ? 'text-white font-bold' : isFilled ? 'text-zinc-300' : 'text-zinc-600 group-hover:text-zinc-300'}`}>{val}</span>
-                        <span className={`h-[2px] w-full rounded-full transition-all ${isFilled ? (isNoir ? 'bg-white' : 'bg-rose-500 shadow-[0_0_8px_rgba(225,29,72,0.7)]') : 'bg-white/10 group-hover:bg-white/30'}`} />
-                      </button>;
-                    })}
-                  </div>
-                </div>
-              )}
+              {ratingMeter}
             </div>
           </div>
 
@@ -510,8 +530,10 @@ export default function KineticTitle({
           </div>
         </div>
 
-        <div className="content-corridor relative z-10 pt-14 pb-36 space-y-28">
-          {sectionViews}
+        <div className="kt-corridor-frame relative z-10">
+          <div className="content-corridor pt-14 pb-36 space-y-28">
+            {sectionViews}
+          </div>
         </div>
       </main>
 

@@ -1,3 +1,4 @@
+import {MOVE} from './motion-tokens.js';
 import {useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
@@ -6,7 +7,7 @@ import {SAVE_FORMATS,downloadBlob,formatDuration,pagesWord,plural} from './reade
 import {PENDING,PROBLEM,chapterSaves} from './chapter-save-jobs.js';
 import './reader-save.css';
 
-export const saveSpring={type:'spring',stiffness:420,damping:36};
+export const saveSpring=MOVE;
 const enter={initial:{opacity:0,y:8},animate:{opacity:1,y:0},exit:{opacity:0,y:-6},transition:saveSpring};
 export const megabytes=bytes=>bytes>=1024*1024?(bytes/1024/1024).toFixed(bytes>=100*1024*1024?0:1).replace('.',',')+' МБ':Math.max(1,Math.round(bytes/1024))+' КБ';
 export function useChapterSaves(){return useSyncExternalStore(chapterSaves.subscribe,chapterSaves.getSnapshot);}

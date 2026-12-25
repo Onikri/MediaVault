@@ -1,3 +1,4 @@
+import {FOLLOW} from '../../motion-tokens.js';
 import {CardRating} from './CardRating';
 import {useEffect,useId,useRef,useState,type ReactNode,type PointerEvent as ReactPointerEvent} from 'react';
 import {Bookmark,Tv,BookOpen,BookText,Music2,Film,Image as Photo} from 'lucide-react';
@@ -43,7 +44,7 @@ export function AnimeCard({anime,compact=false,index=0,onOpen,href,onFavorite,fa
  const image=[original,supplement.cover].find(url=>url&&!failedImages.includes(url));
  function enter(){if(timer.current)clearTimeout(timer.current);setAnchor(root.current?.getBoundingClientRect()||null);timer.current=setTimeout(()=>{setHovered(true);if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!navigator.connection?.saveData)setMounted(true);},300);}
  const tiltFrame=useRef(0),reduced=useReducedMotion();
- const rx=useMotionValue(0),ry=useMotionValue(0),lift=useMotionValue(1),sx=useSpring(rx,{stiffness:260,damping:22}),sy=useSpring(ry,{stiffness:260,damping:22}),zoom=useSpring(lift,{stiffness:220,damping:26});
+ const rx=useMotionValue(0),ry=useMotionValue(0),lift=useMotionValue(1),sx=useSpring(rx,FOLLOW),sy=useSpring(ry,FOLLOW),zoom=useSpring(lift,FOLLOW);
  const px=useTransform(sy,v=>v*-.9),py=useTransform(sx,v=>v*.9);
  const tilts=depth&&!reduced;
  function tilt(event:ReactPointerEvent<HTMLElement>){

@@ -9,6 +9,12 @@ playwright==1.62.0
 yt-dlp[default]==2026.10.21
 yarl==1.25.1
 
+# Song recognition; imported only when a clip is sent.
+shazamio==0.9.0
+shazamio-core==2.0.0
+aiohttp==3.14.5
+aiohttp-retry==2.9.1
+
 ctranslate2==4.6.0
 sentencepiece==0.2.1
 

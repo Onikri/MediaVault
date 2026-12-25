@@ -1,10 +1,10 @@
 """Token-free film/serial players for an exact IMDb or Kinopoisk ID.
 
 The public Kinobox player balancer (the JSON that site widgets call) lists the
-players that host a title: Alloha and Collaps with their dub names (LostFilm,
-Ukrainian studios, authors). Only Alloha and Collaps are expanded: both already
-play through the VM. Other players in the answer are reported as unsupported,
-never guessed. No API keys are used.
+players that host a title: Alloha, Collaps and Veoveo with their dub names
+(LostFilm, Ukrainian studios, authors). Only these three are expanded. Other
+players in the answer are reported as unsupported, never guessed. No API keys
+are used.
 """
 import hashlib
 import json
@@ -160,6 +160,12 @@ def inspect_player(row, kind, http):
         text, final, _ = http.document(iframe, headers={'Referer': iframe})
         dubs, seasons = alloha_choices(text, final)
         return {'url': iframe, 'player': 'Alloha', 'dubs': dubs, 'seasons': seasons}
+    if kind_name.casefold() == 'veoveo':
+        from veoveo_source import choices, embed_url, is_veoveo
+        if not is_veoveo(iframe): return None
+        names = [item['name'] for item in row.get('translations') or [] if isinstance(item, dict) and item.get('name')]
+        dubs, seasons = choices(iframe, http, names=names, film=kind == 'movie')
+        return {'url': embed_url(iframe), 'player': 'Veoveo', 'dubs': dubs, 'seasons': seasons}
     return None
 
 
@@ -169,7 +175,7 @@ def aliases_key(selected):
 
 
 def discover(selected):
-    name = 'Kinobox · Alloha, Collaps'
+    name = 'Kinobox · Collaps, Veoveo, Alloha'
     kind = selected.get('kind', 'anime')
     if not _ids(selected) and kind in {'anime', 'tv'}:
         signature = hashlib.sha256(repr(('title-kp', kind, aliases_key(selected), selected.get('startDate'), selected.get('year'), selected.get('format'))).encode()).hexdigest()
@@ -215,8 +221,9 @@ def discover(selected):
                             'providerName': found['player'] + ' · Kinobox', 'ids': selected.get('ids') or {},
                             'dubs': found['dubs'], 'episodes': episodes[:1] if kind == 'movie' else [],
                             'seasons': found.get('seasons') or [], 'complete': True, 'pending': False, 'scannedPages': 1})
-        # Collaps plays over plain HTTP: offer it first.
-        sources.sort(key=lambda s: 0 if s['providerName'].startswith('Collaps') else 1)
+        # Collaps and Veoveo play over plain HTTP: offer them before Alloha.
+        order = ('Collaps', 'Veoveo')
+        sources.sort(key=lambda s: next((i for i, player in enumerate(order) if s['providerName'].startswith(player)), len(order)))
         count = sum(len(s['dubs']) for s in sources)
         message = ('Найдено озвучек: ' + str(count) + '. ' if count else 'Поддерживаемых плееров для этого ID нет. ') + \
                   ('Плееры без поддержки: ' + ', '.join(sorted(set(unsupported))) + '. ' if unsupported else '')

@@ -1,4 +1,26 @@
-exports.revealReader=async page=>{const reader=page.locator('.immersive-reader').last();await reader.waitFor();await page.waitForTimeout(60);if(await reader.getAttribute('data-chrome')!=='true'){const box=await reader.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+2);await page.mouse.move(box.x+box.width/2,box.y+20);await page.waitForFunction(()=>document.querySelector('.immersive-reader')?.dataset.chrome==='true');}await exports.openDockRow(page);};
+exports.revealReader=async page=>{
+ const reader=page.locator('.immersive-reader').last(),stage=reader.locator('.immersive-stage');
+ await stage.waitFor();
+ if(await reader.getAttribute('data-chrome')!=='true'){
+  // Embedded readers may still be below the fold after a chapter is reselected.
+  // Hover the stage, not the outer shell or a control covering its edge.
+  await stage.scrollIntoViewIfNeeded();
+  const point=await page.waitForFunction(node=>{
+   const r=node.getBoundingClientRect();
+   const xs=[r.left+r.width/2,r.right-30,r.right-60];
+   const ys=[r.top+24,r.top+44,r.top+r.height/2];
+   for(const y of ys)for(const x of xs){
+    if(x>0&&x<innerWidth&&y>0&&y<innerHeight&&(y-r.top<65||r.right-x<84)&&node.contains(document.elementFromPoint(x,y)))return {x,y};
+   }
+   return null;
+  },await stage.elementHandle());
+  const {x,y}=await point.jsonValue();
+  await point.dispose();
+  await page.mouse.move(x, y, {steps:2});
+  await reader.and(page.locator('[data-chrome="true"]')).waitFor();
+ }
+ await exports.openDockRow(page);
+};
 
 exports.startTranslation=async page=>{await exports.revealReader(page);await page.waitForFunction(()=>document.querySelector('.reader-page-image img')?.naturalWidth>0);await exports.revealReader(page);const button=page.getByRole('button',{name:'Перевести страницу на русский',exact:true});await button.first().waitFor();await button.first().click();};
 

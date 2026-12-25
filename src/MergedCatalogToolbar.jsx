@@ -1,3 +1,4 @@
+import {MOVE} from './motion-tokens.js';
 import {useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {motion,useReducedMotion} from 'motion/react';
@@ -27,6 +28,6 @@ export default function MergedCatalogToolbar({stuck,children}){
   return()=>{cancelAnimationFrame(frame);removeEventListener('mediavault:catalog-focus',focus);removeEventListener('resize',later);document.removeEventListener('focusout',later);slot.remove();delete document.documentElement.dataset.catalogMerged;};
  },[]);
  useLayoutEffect(()=>synchronize.current(),[stuck]);
- const toolbar=<motion.div layout={!reduced} layoutId="catalog-unified-toolbar" transition={reduced?{duration:0}:{type:'spring',stiffness:420,damping:38}} className="unified-catalog-content">{children}</motion.div>;
+ const toolbar=<motion.div layout={!reduced} layoutId="catalog-unified-toolbar" transition={reduced?{duration:0}:MOVE} className="unified-catalog-content">{children}</motion.div>;
  return <><div ref={local} className="unified-catalog-placeholder" style={host?{height:lastHeight.current}:undefined}>{!host&&toolbar}</div>{host&&createPortal(toolbar,host)}</>;
 }

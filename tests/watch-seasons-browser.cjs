@@ -43,7 +43,7 @@ let browser,vite,last;
   await chooseSeason(page,'2');await page.locator('#browsed').getByText('Сезон 2 · 3',{exact:true}).waitFor();
   assert.equal(await mainCount(),countBefore);
   const previous=await page.evaluate(()=>({time:window.video.currentTime,src:window.video.currentSrc,closed:window.releasedLeases.length}));
-  await showEpisodes(page);await page.locator('.watch-episode-grid .title-episode-card').nth(1).click();
+  await showEpisodes(page);await page.locator('.watch-episode-grid').getByRole('button',{name:'Серия 2',exact:true}).click();
   await page.waitForTimeout(150);
   assert.ok(await page.evaluate(p=>window.video.currentSrc===p.src&&!window.video.paused&&window.video.currentTime>p.time&&window.releasedLeases.length===p.closed,previous),'Current stream survives preparation of the next episode');
   await page.waitForFunction(src=>window.video.currentSrc!==src&&window.video.readyState>=2,previous.src);

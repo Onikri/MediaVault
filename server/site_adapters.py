@@ -44,6 +44,8 @@ class Site:
             return self.root + '/releases?' + urlencode({'search':query})
         if self.id == 'sovet':
             return self.root + '/anime?' + urlencode({'query': query})
+        if self.id == 'doramyworld':
+            return self.root + '/?' + urlencode({'s': query})
         return self.root + self.search_path + "?" + urlencode({"do": "search", "subaction": "search", "story": query})
 
 
@@ -90,6 +92,9 @@ SITES = (
     # Ukrainian dubbed films, serials and anime; players are HDVB-UA / Ashdi.
     Site('eneyida','Eneyida · UA','https://eneyida.tv',('eneyida.tv',),'.short','.short_title',kinds=('movie','tv','anime'),original='.short_subtitle'),
     Site('uaserials','UASerials · UA','https://uaserials.my',('uaserials.my','uaserials.pro'),'.short-item','.th-title',kinds=('movie','tv','anime'),original='.th-title-oname'),
+    # Doramas: Ukrainian dubs in Ashdi players, Russian dubs in Kodik (dorama_sites).
+    Site('doramyworld','Світ Дорам · UA','https://doramy.world',('doramy.world',),'article.dorama, article.film','.post-title a > span',kind='tv',kinds=('tv','movie'),original='.post-title a > span + span'),
+    Site('softbox','SoftBox','https://softbox.club',('softbox.club',),'','',kind='tv',kinds=('tv','movie')),
     Site("readmanga", "ReadManga", "https://readmanga.live", ("readmanga.live", "mintmanga.live"), ".tile, .manga-list-item", "h3, .title", "/search", "manga"),
 )
 BY_ID = {site.id: site for site in SITES}
@@ -152,6 +157,8 @@ def parse_search(site, text, base, query=""):
         result = {"provider": site.id, "providerName": site.name, "url": url, "title": title, "aliases": names,
                   "kind": None if site.kinds else site.kind, "dubs": [], "releaseDates": [],
                   "year": int(re.search(r'\b((?:19|20)\d{2})\b',card.get_text(' ',strip=True))[1]) if re.search(r'\b((?:19|20)\d{2})\b',card.get_text(' ',strip=True)) else None}
+        if site.id == 'doramyworld':
+            result['year'] = None  # The card is dated by its upload; the page states the release year.
         if image:
             result["cover"] = link(image.get("data-src") or image.get("src"), base)
         elif site.id == 'jutsu':
@@ -179,6 +186,9 @@ def player_choices(text, base):
         return published, []
     alloha,seasons=alloha_choices(text,base)
     if alloha:return alloha,seasons
+    from dorama_sites import doramy_world_choices
+    dorama,seasons=doramy_world_choices(text,base)
+    if dorama:return dorama,seasons
     soup = BeautifulSoup(text, "html.parser")
     choices = []
     for select in soup.select(".serial-translations-box select, .movie-translations-box select, select[name*=translation], select[data-type=translation]"):
@@ -293,6 +303,9 @@ def search_site(site, query, *, http=None):
         if site.id == 'hentaichan-video':
             from hentaichan_video import search
             values = search(query, http)
+        elif site.id=='softbox':
+            from dorama_sites import search_softbox
+            values=search_softbox(query)
         elif site.id=='anilibria':
             from aniliberty_source import search
             values=search(query,http)

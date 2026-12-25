@@ -153,7 +153,8 @@ class Installer:
         byparr = ROOT / 'byparr'
         byparr.mkdir(exist_ok=True, mode=0o700)
         os.chown(byparr, 1000, 1000)
-        shutil.copy2(SOURCE / 'compose.yaml', ROOT / 'compose.yaml')
+        for name in ('compose.yaml', 'warp-watchdog.sh'):
+            shutil.copy2(SOURCE / name, ROOT / name)
         for name in ('Dockerfile', 'gateway.py'):
             shutil.copy2(SOURCE / 'jp-gateway' / name, ROOT / 'jp-gateway' / name)
         router = ROOT / 'jp-gateway/router.json'

@@ -1,3 +1,4 @@
+import {SNAP} from '../motion-tokens.js';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {AnimatePresence,LayoutGroup,motion,useReducedMotion} from 'motion/react';
 import {KineticText} from '../LibraryRail.jsx';
@@ -80,7 +81,7 @@ export default function ControlCenter({state,guest,service,initialTab,onLogout,p
    <div className="cc-who"><strong>{name}</strong><span>{role}{state.user?.email?<small>{state.user.email}</small>:guest?<small>@{guest.guest.login}</small>:null}</span></div>
    <LayoutGroup id="cc-rail"><nav className="cc-nav" aria-label="Разделы">{groups.map(([id,label,items])=><div className="cc-group" key={id} role="group" aria-label={label}><span className="cc-group-label">{label}</span>
     {items.map(([key,text])=>{const on=current===key;return <button type="button" key={key} className={'cc-link'+(on?' is-on':'')} aria-current={on?'page':undefined} onClick={event=>choose(key,event)}>
-     {on&&<motion.span layoutId="ink" className="cc-ink" transition={reduce?{duration:0}:{type:'spring',stiffness:520,damping:40,mass:.8}}/>}
+     {on&&<motion.span layoutId="ink" className="cc-ink" transition={reduce?{duration:0}:SNAP}/>}
      <span className="cc-link-label">{text}</span>{counts[key]?<Counter value={counts[key]} tone={tones[key]}/>:null}
     </button>;})}
    </div>)}</nav></LayoutGroup>

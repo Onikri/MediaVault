@@ -1,9 +1,10 @@
+import {MOVE} from './motion-tokens.js';
 import {LayoutGroup,motion,useReducedMotion} from 'motion/react';
 import {useTitleNavigation,jumpTitleSection} from './title-navigation-store.js';
 import {TitleSectionIcon} from './TitleNavigation.jsx';
 import './title-section-dock.css';
 
-const spring={type:'spring',stiffness:390,damping:34};
+const spring=MOVE;
 
 export default function TitleSectionDock({hidden=false}){
  const title=useTitleNavigation();

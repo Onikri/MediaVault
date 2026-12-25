@@ -1,3 +1,4 @@
+import {MOVE} from '../../motion-tokens.js';
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {AnimatePresence, motion, useReducedMotion} from 'motion/react';
@@ -8,7 +9,7 @@ import '../title-exact.css';
    circles in the bar and glass popovers under them. The popovers live in a
    portal so the bar's own blur never clips or flattens them. */
 
-export const spring = {type: 'spring', stiffness: 420, damping: 36, mass: .9};
+export const spring = MOVE;
 export const GLASS_PILL = 'bg-gradient-to-b from-white/[0.08] to-white/[0.02] border border-white/[0.07] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]';
 export const iconButton = `relative w-9 h-9 shrink-0 rounded-full ${GLASS_PILL} hover:from-white/[0.14] aria-expanded:from-white/[0.14] aria-expanded:border-white/[0.14] flex items-center justify-center text-zinc-300 hover:text-white aria-expanded:text-white transition-colors`;
 export const popoverGlass = noir => noir

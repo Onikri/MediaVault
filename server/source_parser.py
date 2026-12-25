@@ -1621,6 +1621,9 @@ class Resolver:
         from ua_players import is_playerjs, is_collaps
         if is_playerjs(url) or is_collaps(url):
             return self.ua_player(url, referer)
+        from veoveo_source import is_veoveo, stream as veoveo_stream
+        if is_veoveo(url):
+            return Page(streams=[veoveo_stream(url, self.http)])
         page = self.player(url, referer) or self.inspect(url,referer)
         if page.streams:
             return page

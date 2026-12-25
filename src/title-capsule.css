@@ -22,7 +22,7 @@ html[data-blossom] .blossom-navbar .title-section-capsule.brand.logo {
 .title-section-menu {
   z-index: 315;
   display: grid;
-  gap: 3px;
+  gap: 2px;
   padding: 5px;
   box-sizing: border-box;
   border: 1px solid var(--section-nav-divider);

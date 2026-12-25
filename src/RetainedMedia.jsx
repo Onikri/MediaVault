@@ -1,3 +1,4 @@
+import {MOVE} from './motion-tokens.js';
 import {createContext,useContext,useEffect,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore} from 'react';
 import {createPortal} from 'react-dom';
 import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
@@ -76,7 +77,7 @@ function Dock({store}){
  const round='grid place-items-center w-10 h-10 shrink-0 rounded-full bg-white/[0.06] border border-white/[0.08] text-zinc-300 hover:text-white hover:bg-white/[0.12] transition-colors';
  return <div className="mv-tw" style={{display:'contents'}}><button ref={trigger} className={circle+(active?' is-live':'')+(playing?' is-playing':'')} title={active?.label||'История просмотра'} aria-label="Плеер в фоне" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{playing?eq:active?.kind==='reader'?<BookOpen size={17}/>:<Video size={17}/>}</button>{createPortal(<div className="mv-tw" style={{display:'contents'}}><AnimatePresence>{open&&<motion.section ref={panel} role="dialog" aria-label={active?'Сейчас в фоне':'Недавний просмотр'}
   className="retained-dock-panel fixed p-0 max-h-none overflow-hidden w-[min(340px,calc(100vw-24px))] rounded-[26px] border border-white/[0.08] bg-[#12080d]/[0.82] backdrop-blur-2xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_30px_70px_-24px_rgba(0,0,0,0.95)] overflow-hidden text-white origin-top-right"
-  style={{...box,zIndex:1150}} initial={reduced?{opacity:0}:{opacity:0,y:-10,scale:.94,filter:'blur(6px)'}} animate={{opacity:1,y:0,scale:1,filter:'blur(0px)'}} exit={reduced?{opacity:0}:{opacity:0,y:-8,scale:.96,filter:'blur(4px)'}} transition={reduced?{duration:0}:{type:'spring',stiffness:420,damping:34,mass:.8}}>
+  style={{...box,zIndex:1150}} initial={reduced?{opacity:0}:{opacity:0,y:-10,scale:.94,filter:'blur(6px)'}} animate={{opacity:1,y:0,scale:1,filter:'blur(0px)'}} exit={reduced?{opacity:0}:{opacity:0,y:-8,scale:.96,filter:'blur(4px)'}} transition={reduced?{duration:0}:MOVE}>
   <span aria-hidden="true" className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-rose-400/40 to-transparent"/>
   <div className="p-3.5 flex flex-col gap-3 max-h-[min(640px,calc(100vh-96px))] overflow-y-auto overscroll-contain [scrollbar-width:thin]">
   {active&&<div className="flex flex-col gap-3">

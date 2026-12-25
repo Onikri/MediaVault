@@ -1,3 +1,4 @@
+import {SNAP} from '../motion-tokens.js';
 import {useEffect,useState} from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import {NavigationItem,NavigationRail} from '../SectionNavigation.jsx';
@@ -100,7 +101,7 @@ export default function GuestsPanel({data,service}){
    {!guests.length?<p className="cc-hint">Гостей пока нет. Пригласи первого — ссылка появится здесь.</p>:
    <ul className="cc-guest-list" aria-label="Гости">{ordered.map(guest=>{const [label,tone]=status(guest),s=activity[guest.id];return <motion.li key={guest.id} layout={!reduce} transition={{duration:.25}}>
     <button type="button" aria-current={shown?.id===guest.id?'true':undefined} onClick={()=>setSelected(guest.id)}>
-     {shown?.id===guest.id&&<motion.span className="cc-row-active" layoutId="cc-guest-row" transition={reduce?{duration:0}:{type:'spring',stiffness:520,damping:42}}/>}
+     {shown?.id===guest.id&&<motion.span className="cc-row-active" layoutId="cc-guest-row" transition={reduce?{duration:0}:SNAP}/>}
      <span className="cc-guest-line"><strong>{guest.name}</strong>{s?.bytesMonth>0&&<small className="cc-num">{bytes(s.bytesMonth)}</small>}</span>
      <span className="cc-guest-sub">{s?.watching?<span className="is-live">{doing(s.watching)}</span>:<><span className={tone}>{label}</span>{s?.lastActive?<span>{ago(s.lastActive)}</span>:null}</>}</span>
     </button>

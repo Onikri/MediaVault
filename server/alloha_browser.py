@@ -38,6 +38,10 @@ class SourceInvalid(Exception):
         self.status = status
 
 
+class MediaUnavailable(SourceInvalid):
+    """The iframe is published, but Alloha's own media endpoint has no stream."""
+
+
 INIT = """() => {
     const sockets = new Set();
     const Native = window.WebSocket;
@@ -137,6 +141,7 @@ class NativeSession:
         self.response_status = {}
         self.bootstrap_denied = False
         self.bootstrap_status = None
+        self.media_status = None
         self.bootstrap_failed = asyncio.Event()
 
     async def validate(self, url):
@@ -184,6 +189,12 @@ class NativeSession:
         if parts.hostname == urlsplit(self.iframe).hostname and response.status in {401, 403, 429}:
             self.bootstrap_denied = True
         if parts.hostname != urlsplit(self.iframe).hostname or not parts.path.startswith('/bnsi/'):
+            return
+        if response.status in {404, 410}:
+            # The player shows its error card and never gets a source. Report
+            # it now instead of waiting for the readiness timeout.
+            self.media_status = response.status
+            self.bootstrap_failed.set()
             return
         try:
             data = await response.json()
@@ -291,6 +302,8 @@ class NativeSession:
                 raise SourceRefused('Alloha refused its session bootstrap')
             if self.bootstrap_status in {404, 410}:
                 raise SourceInvalid('Alloha iframe no longer exists', status=self.bootstrap_status)
+            if self.media_status:
+                raise MediaUnavailable('Alloha publishes no media for this iframe', status=self.media_status)
             await ready
         finally:
             for task in (ready, failed):

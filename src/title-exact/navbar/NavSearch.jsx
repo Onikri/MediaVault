@@ -153,7 +153,7 @@ export function SearchSheet({service, onClose, onChoose, onBrowse}) {
             {state.loading && <p className="px-3 py-3 text-[12px] text-zinc-500" role="status">Каталоги дополняют результаты…</p>}
           </div>}
           <div className="flex items-center justify-between gap-2 px-1.5 pt-2 mt-1 border-t border-white/[0.06]">
-            <button type="button" title="Найти аниме, серию и момент по скриншоту. Можно и перетащить картинку на страницу или вставить Ctrl+V." onClick={() => { dispatchEvent(new Event('mediavault:scene-pick')); close(); }}
+            <button type="button" title="Найти аниме, фильм или дораму по скриншоту. Можно и перетащить картинку на страницу или вставить Ctrl+V." onClick={() => { dispatchEvent(new Event('mediavault:scene-pick')); close(); }}
               className="flex items-center gap-1.5 h-[30px] px-3 rounded-full text-[11px] font-semibold text-zinc-400 hover:text-white hover:bg-white/[0.06]"><ImageUp size={13}/>Найти по кадру</button>
             {(searching || year || genre) && <button type="button" onClick={browse} className={`flex items-center gap-1 h-[30px] px-3 rounded-full text-[11px] font-semibold hover:bg-white/[0.06] ${accent}`}>{searching ? 'Полный поиск' : 'Открыть в библиотеке'}<ArrowUpRight size={13}/></button>}
           </div>

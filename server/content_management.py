@@ -86,11 +86,10 @@ def save(store,data,expected):
         return {'revision':policy.revision,'unchanged':False,'reindexedTitles':count,'changedKeys':changed}
 
 def inventory(store,q='',limit=80):
-    from content_vocabulary import initialize
+    from manga_discovery import catalogue_reader
     policy=current();terms={}
-    with store.lock,store.db:
-        content_catalog.initialize(store.db);initialize(store.db)
-        for label,source,category,kind in store.db.execute('SELECT label,source,category,kind FROM catalog_vocabulary'):
+    with catalogue_reader(store) as db:
+        for label,source,category,kind in db.execute('SELECT label,source,category,kind FROM catalog_vocabulary'):
             token=normalize(label)
             item=terms.setdefault(token,{'label':label,'labels':set(),'sources':set(),'kinds':set(),'category':category})
             item['labels'].add(label)
@@ -105,9 +104,16 @@ def inventory(store,q='',limit=80):
                 'category':row['category'],'keys':sorted(keys),'score':round(score,3),'labels':row['labels']})
         results.sort(key=lambda row:(-row['score'],row['label']))
         total=len(results);results=results[:limit]
-        for row in results:
-            labels=list(row.pop('labels'));marks=','.join('?' for _ in labels)
-            row['works']=store.db.execute('SELECT COUNT(DISTINCT title_id) FROM catalog_tag_facts WHERE original IN ('+marks+')',labels).fetchone()[0]+store.db.execute('SELECT COUNT(DISTINCT title_id) FROM content_tag_facts WHERE original IN ('+marks+')',labels).fetchone()[0]
+        labels={label:index for index,row in enumerate(results) for label in row.pop('labels')}
+        for row in results:row['works']=0
+        if labels:
+            # Manga facts lack an index on original. Scan them once for the
+            # entire batch; content facts can seek by the existing label index.
+            for facts,join in (('catalog_tag_facts','CROSS JOIN'),('content_tag_facts','JOIN')):
+                counts=db.execute(f'''WITH labels AS MATERIALIZED (SELECT key AS label,value AS bucket FROM json_each(?))
+                    SELECT labels.bucket,COUNT(DISTINCT facts.title_id)
+                    FROM {facts} facts {join} labels ON labels.label=facts.original GROUP BY labels.bucket''',(json.dumps(labels),))
+                for index,count in counts:results[index]['works']+=count
     return {'items':results,'total':total}
 
 
@@ -189,7 +195,7 @@ def install(app,owner,viewer,manager):
         else:service=None
         with _update_lock:
             policy=current()
-            return {'revision':policy.revision,'policy':policy.data,'job':service.status() if service else scan_status(),'scope':'all','storage':'private-oracle'}
+        return {'revision':policy.revision,'policy':policy.data,'job':service.status() if service else scan_status(),'scope':'all','storage':'private-oracle'}
 
     @app.put('/admin/content/policy')
     def write_content(body:PolicyUpdate,subject=Depends(owner)):
@@ -241,12 +247,12 @@ def install(app,owner,viewer,manager):
         with store.lock,store.db:return {'indexed':content_catalog.ingest(store.db,body.items)}
 
     @app.get('/catalog/content')
-    def content(background:BackgroundTasks,q:str='',kind:str='anime',tag:str='',genre:str='',excludeGenre:str='',excludeTag:str='',format:str='',year:str='',age:str='',offset:int=0,limit:int=60,sort:str='',status:str='',tagPolicyRevision:str='',includeTagPolicy:bool=True,subject=Depends(viewer)):
+    def content(background:BackgroundTasks,q:str='',kind:str='anime',tag:str='',genre:str='',excludeGenre:str='',excludeTag:str='',format:str='',year:str='',age:str='',offset:int=0,limit:int=60,sort:str='',status:str='',section:str='',tagPolicyRevision:str='',includeTagPolicy:bool=True,subject=Depends(viewer)):
         from manga_discovery import catalogue_reader
         store=manager()
         if tag or genre:background.add_task(prioritize,store,subject,tag,genre)
         with catalogue_reader(store) as db:
-            result=content_catalog.browse(db,kind=kind,q=q[:160],tag=tag[:4096],genre=genre[:4096],excludeGenre=excludeGenre[:4096],excludeTag=excludeTag[:4096],format=format[:60],year=year[:4],age=age[:20],offset=offset,limit=limit,sort=sort[:20],status=status,prepared=True)
+            result=content_catalog.browse(db,kind=kind,q=q[:160],tag=tag[:4096],genre=genre[:4096],excludeGenre=excludeGenre[:4096],excludeTag=excludeTag[:4096],format=format[:60],year=year[:4],age=age[:20],offset=offset,limit=limit,sort=sort[:20],status=status,section=section[:20],prepared=True)
             return with_policy(result,tagPolicyRevision if includeTagPolicy else None,store,db)
 
     @app.get('/catalog/content/title')

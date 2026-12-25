@@ -57,7 +57,7 @@ function LiquidPager({index, names, onPick, isNoir}) {
     const right = to > from;
     const tl = gsap.timeline()
       .to(el, {left: right ? a : b, width: right ? b + LONG - a : a + LONG - b, duration: .3, ease: 'power2.inOut'})
-      .to(el, {left: b, width: LONG, duration: .45, ease: 'back.out(2.2)'});
+      .to(el, {left: b, width: LONG, duration: .45, ease: 'back.out(1.2)'});
     return () => tl.kill();
   }, [index]);
   return <div className="relative h-1.5" style={{width: (count - 1) * (BAR + GAP) + LONG}}>
@@ -152,7 +152,7 @@ export function Dossier({characters, character, busy, error, origin, isNoir, onP
         <span className="absolute left-6 bottom-6 font-mono text-[11px] tracking-[0.3em] text-white/60">{String(index + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}</span>
       </div>
       <div ref={body} translate="no" className="kt-dossier-panel relative min-h-0 h-full p-7 sm:p-10 flex flex-col">
-        <button type="button" onClick={onClose} aria-label={kind === 'person' ? 'Закрыть участника группы' : 'Закрыть персонажа'} className={`kt-dossier-close absolute top-5 right-5 ${roundButton}`}><X size={18}/></button>
+        <button type="button" onClick={onClose} aria-label={kind === 'person' ? 'Закрыть участника группы' : 'Закрыть персонажа'} className={`kt-dossier-close absolute top-5 right-5 z-10 ${roundButton}`}><X size={18}/></button>
         <div className="flex-1 min-h-0 -mr-3 pr-3 flex flex-col gap-6 overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.14)_transparent]">
         {kind === 'person' ? <>
         <p className={`kt-dossier-in pr-12 text-[11px] uppercase tracking-[0.24em] ${accent}`}>{character.role || 'Создатель'}</p>

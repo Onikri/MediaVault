@@ -1,3 +1,4 @@
+import {MOVE} from './motion-tokens.js';
 import {useEffect,useMemo,useState} from 'react';
 import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
 import {ExternalLink,Play} from 'lucide-react';
@@ -26,7 +27,7 @@ export default function EpisodeSoundtrack({identity}){
  const queue=groups.map(g=>ostTrack(g));
  return <div className="episode-ost">
   <div className="episode-ost-head"><h3>Саундтрек по сериям</h3><span>Какая фоновая музыка звучит в каждой серии</span></div>
-  <div className="episode-ost-episodes" role="tablist" aria-label="Серия">{title.episodes.map(n=><button key={n} type="button" role="tab" aria-selected={n===episode} onClick={()=>setEpisode(n)}>{n===episode&&<motion.span layoutId="episode-ost-active" className="episode-ost-active" transition={reduce?{duration:0}:{type:'spring',stiffness:420,damping:36}}/>}<span>{n}</span></button>)}</div>
+  <div className="episode-ost-episodes" role="tablist" aria-label="Серия">{title.episodes.map(n=><button key={n} type="button" role="tab" aria-selected={n===episode} onClick={()=>setEpisode(n)}>{n===episode&&<motion.span layoutId="episode-ost-active" className="episode-ost-active" transition={reduce?{duration:0}:MOVE}/>}<span>{n}</span></button>)}</div>
   {error?<p className="fine" role="alert">{error}</p>:!data?<p className="fine" role="status">Загружаем музыку {episode} серии…</p>:<>
    <div className="episode-ost-timeline" aria-hidden="true">{tracks.map(t=><i key={t.title+t.start} title={t.title+' · '+clock(t.start)+'–'+clock(t.end)} style={{left:t.start/length*100+'%',width:Math.max(.6,(t.end-t.start)/length*100)+'%','--track-hue':hue(t.title),opacity:t.uncertain?.45:1}}/>)}<span>{[0,.25,.5,.75,1].map(f=><small key={f} style={{left:f*100+'%'}}>{clock(f*length)}</small>)}</span></div>
    <ul className="episode-ost-list"><AnimatePresence initial={false}>{groups.map(g=><motion.li key={g.title} layout={!reduce} initial={reduce?false:{opacity:0,y:6}} animate={{opacity:1,y:0}} exit={{opacity:0}}>

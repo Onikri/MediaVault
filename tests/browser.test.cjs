@@ -6,6 +6,14 @@ const {revealReader}=require('./reader-controls.cjs');
 // Title-page playback lives in the retained-media layer above the page, which currently covers the
 // title page's own close button (regression since 96f932e); close it from the background-player dock.
 async function closeViewer(page){if(await page.locator('.immersive-reader').count()){await revealReader(page);await page.locator('.immersive-reader').last().getByRole('button',{name:/^Закрыть (?:просмотр|читалку)$/}).click();}else if(await page.locator('.title-playback').count()){await page.getByRole('button',{name:'Плеер в фоне'}).click();await page.locator('.retained-dock-panel').getByRole('button',{name:'Закрыть просмотр',exact:true}).click();}else await page.getByRole('button',{name:'Закрыть просмотр',exact:true}).click();}
+async function checkNarutoDossier(page){
+  await page.getByRole('button',{name:'Досье: Наруто Узумаки',exact:true}).click();
+  const dossier=page.getByRole('dialog',{name:'Досье: Наруто Узумаки',exact:true});
+  await dossier.getByText('Главный герой истории. Мечтает стать Хокагэ.',{exact:true}).waitFor();
+  await dossier.getByRole('button',{name:'Закрыть персонажа',exact:true}).click();
+  await dossier.waitFor({state:'detached'});
+}
+async function showTitleShowcase(page){await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await page.waitForFunction(()=>scrollY===0);}
 // Status and error toasts are collected in the navbar notification centre.
 async function expectNotice(page,text){await page.getByRole('button',{name:/^Уведомления/}).click();const center=page.getByRole('dialog',{name:'Уведомления'});await center.getByText(text,{exact:true}).first().waitFor();await page.keyboard.press('Escape');await center.waitFor({state:'hidden'});}
 const fs = require('node:fs/promises');
@@ -303,6 +311,7 @@ async function main() {
   await owner.locator('video').evaluate(video=>video.currentTime=1);
   await owner.waitForFunction(()=>document.querySelector('video').currentTime>=1);
   await closeViewer(owner);
+  await showTitleShowcase(owner);
   if(await owner.locator('#backToTitles').isVisible())await owner.locator('#backToTitles').click();
   await owner.locator('#searchInput').fill('private-note');
   await owner.waitForFunction(()=>document.querySelectorAll('.media-card').length===1);
@@ -487,22 +496,18 @@ async function main() {
   await owner.locator('#titleLookup').fill('Наруто');
   await owner.getByRole('button',{name:'Найти',exact:true}).click();
   await owner.getByText(titleFixture.description,{exact:true}).waitFor();
-  assert.equal(await owner.locator('.kt-hero').getByRole('heading',{name:'Наруто',exact:true}).count(),1);
+  await showTitleShowcase(owner);
+  await owner.locator('.kt-hero').getByRole('heading',{name:'Наруто',exact:true}).waitFor();
   // Roles arrive after the description, so wait for the director instead of sampling once.
-  await owner.locator('.title-page .title-facts').filter({hasText:'Хаято Датэ'}).filter({hasText:'Манга'}).waitFor({timeout:10000}).catch(()=>assert.fail('Compact header retains director and source in the information card'));
-  await owner.getByRole('button',{name:'Наруто Узумаки Главный герой',exact:true}).click();
-  await owner.getByText('Главный герой истории. Мечтает стать Хокагэ.',{exact:true}).waitFor();
-  await owner.getByRole('button',{name:'Закрыть персонажа',exact:true}).click();
-  // Return from Characters to the end of the overview before the sheet
-  // covers the rating controls. Keep them above the bottom navigation dock.
-  await owner.locator('.title-content-sheet').evaluate(sheet=>{
-    scrollTo({top:scrollY+sheet.getBoundingClientRect().top-innerHeight*.85,behavior:'instant'});
-  });
-  await owner.getByRole('button',{name:'Оценка 8',exact:true}).click();
-  await owner.getByText('8 из 10',{exact:true}).waitFor();
-  // Focus previews the score immediately; aria-pressed changes only after the
-  // encrypted catalogue write has completed and the saved score is rendered.
-  await owner.locator('[aria-label="Оценка 8"][aria-pressed="true"]:enabled').waitFor();
+  const compactFacts=owner.locator('.kt-hero .kt-compact-facts');
+  await compactFacts.getByRole('link',{name:'Хаято Датэ',exact:true}).waitFor();
+  await compactFacts.getByText('Манга',{exact:true}).waitFor();
+  await checkNarutoDossier(owner);
+  await showTitleShowcase(owner);
+  const ratingButton=owner.getByRole('group',{name:'Оценить произведение'}).getByRole('button',{name:'Оценка 8',exact:true});
+  await ratingButton.click();
+  // Preview and save are distinct; wait for the persisted rating, not hover.
+  await owner.getByRole('button',{name:'Оценка 8',exact:true,pressed:true}).waitFor();
   const snapshotProfile=(await decryptCatalog(files.get(catalogId))).titleProfiles;
   assert.ok(Object.values(snapshotProfile).some(value=>value.userRatings?.[OWNER]===8&&value.characters[0].description.includes('Хокагэ')),'Russian character details and own rating are stored in the encrypted catalog');
   assert.equal(await owner.getByRole('combobox',{name:'Сезон или том'}).locator('option').count(),2,'Seasons appear inside the title');
@@ -522,6 +527,8 @@ async function main() {
   // so measure with the player scrolled fully open and compare playing with paused frames.
   const settledBox=async locator=>{let last=null;for(let i=0;i<40;i++){const box=await locator.boundingBox();if(last&&Math.abs(box.width-last.width)<.1&&Math.abs(box.height-last.height)<.1)return box;last=box;await owner.waitForTimeout(100);}return last;};
   await cinema.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+  // The short fixture must not end while responsive playback geometry settles.
+  await cinema.locator('video').evaluate(video=>{video.loop=true;video.pause();video.currentTime=0;});
   await cinema.getByRole('button',{name:'Воспроизвести',exact:true}).click();
   await owner.waitForFunction(()=>document.querySelector('video').paused===false);
   const picturePlaying=await settledBox(cinema.locator('.mv-player-screen'));
@@ -529,6 +536,7 @@ async function main() {
   const picturePaused=await settledBox(cinema.locator('.mv-player-screen'));
   assert.ok(Math.abs(picturePlaying.height-picturePaused.height)<=1,'Pause/play preserves picture size within one CSS pixel');
   await cinema.focus();await owner.keyboard.press('k');await owner.waitForFunction(()=>document.querySelector('video').paused===false);await owner.keyboard.press('k');await owner.waitForFunction(()=>document.querySelector('video').paused===true);
+  await cinema.locator('video').evaluate(video=>{video.loop=false;});
   await cinema.getByRole('button',{name:'Настройки плеера',exact:true}).click();
   await settingsRow('Улучшение').click();
   await playerSettings.getByRole('radio',{name:/^Anime4K, WebGL/}).click();
@@ -556,11 +564,11 @@ async function main() {
   await cinema.locator('.mv-player-touch-surface').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   const touchSession=await ownerContext.newCDPSession(owner);
   await touchSession.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
-  const swipe=async(zone,dx,dy)=>{
+  const touchPoint=async zone=>{
     const surface=cinema.locator('.mv-player-touch-surface');
     await surface.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     await settledBox(surface);
-    const {x,y}=await cinema.locator('.mv-player-touch-surface').evaluate((el,zone)=>{
+    return surface.evaluate((el,zone)=>{
       // Panels opened by earlier gestures can scroll the page, leaving the video under the
       // phone dock, so re-centre it and search only its visible part before every gesture.
       const rect=el.getBoundingClientRect(),x=rect.x+rect.width*zone,top=Math.max(rect.y,0),bottom=Math.min(rect.bottom,innerHeight);
@@ -568,6 +576,9 @@ async function main() {
       const cover=document.elementFromPoint(x,top+(bottom-top)/2);
       throw Error('No unobstructed video point for the touch gesture; covered by '+(cover?cover.tagName+'.'+[...cover.classList].join('.'):'nothing')+', video '+Math.round(rect.y)+'..'+Math.round(rect.bottom)+' of '+innerHeight);
     },zone);
+  };
+  const swipe=async(zone,dx,dy)=>{
+    const {x,y}=await touchPoint(zone);
     await touchSession.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
     await owner.evaluate(()=>new Promise(requestAnimationFrame));
     const original=await cinema.locator('video').evaluate(v=>v.currentTime);
@@ -598,14 +609,23 @@ async function main() {
   await swipe(.5,0,90);
   await playerSettings.waitFor();
   await closeSettings();
-  // Keep the two-second fixture alive while CDP round trips exercise tap toggles.
-  // A slow runner may otherwise finish playback before the next assertion polls.
-  await cinema.locator('video').evaluate(v=>{v.loop=true;v.currentTime=0;window.tapTrace=[];for(const type of ['pointerdown','pointerup','click','play','pause','ended'])v.addEventListener(type,e=>{if(window.tapTrace.length<30)window.tapTrace.push({type:e.type,pointer:e.pointerType,paused:v.paused,time:v.currentTime,coarse:matchMedia('(any-pointer:coarse)').matches});});});
-  await swipe(.5,0,0);
-  await owner.waitForFunction(()=>document.querySelector('video').paused===false).catch(async error=>{console.error('Touch event trace',await owner.evaluate(()=>window.tapTrace));await cinema.screenshot({path:path.join(PROJECT,'test-output','player-touch-failure.png')});throw error;});
-  await swipe(.5,0,0);
-  await owner.waitForFunction(()=>document.querySelector('video').paused===true);
-  await cinema.locator('video').evaluate(v=>v.loop=false);
+  // Single taps have no move events; keep the two-second clip alive and
+  // observe the active player video rather than any episode preview.
+  const touchVideo=await cinema.locator('.mv-player-touch-surface').elementHandle();
+  await touchVideo.evaluate(v=>{v.pause();v.loop=true;v.currentTime=0;});
+  const expectTap=async paused=>{
+    const {x,y}=await touchPoint(.5);
+    await owner.touchscreen.tap(x,y);
+    await owner.waitForFunction(({video,paused})=>video.paused===paused,{video:touchVideo,paused})
+      .catch(async error=>{
+        console.error('Touch playback state',await touchVideo.evaluate((v,expectedPaused)=>({expectedPaused,paused:v.paused,time:v.currentTime,connected:v.isConnected}),paused));
+        throw error;
+      });
+  };
+  await expectTap(false);
+  await expectTap(true);
+  await touchVideo.evaluate(v=>{v.loop=false;});
+  await touchVideo.dispose();
   await touchSession.send('Emulation.setTouchEmulationEnabled',{enabled:false});
 
   const output=path.join(PROJECT,'test-output');await fs.mkdir(output,{recursive:true});
@@ -645,6 +665,7 @@ async function main() {
   await owner.waitForFunction(()=>document.querySelector('.mv-player .mvx-meta')?.textContent.includes('Сезон 2'));
   await owner.waitForFunction(()=>document.querySelector('#viewerContent video')?.readyState>=2);
   await closeViewer(owner);
+  await showTitleShowcase(owner);
   await owner.locator('#backToTitles').click();
   await owner.getByRole('button',{name:'Раздел Манга',exact:true}).click();
   assert.equal(await owner.locator('.title-card').count(),1);
@@ -659,6 +680,7 @@ async function main() {
   await owner.locator('.reader-prose').waitFor();
   assert.equal(await owner.locator('.reader-prose').innerText(),'Light novel volume text','A light novel keeps the working book reader');
   await closeViewer(owner);
+  await showTitleShowcase(owner);
   await owner.locator('#backToTitles').click();
   await fs.mkdir(path.join(PROJECT,'test-output'),{recursive:true});
   await owner.locator('.upload-options > summary').click();
@@ -680,25 +702,24 @@ async function main() {
   await cachedPage.goto(base+'?library='+catalogId+'#'+new URLSearchParams({title:'anime:'+animeTitle.id}));await signIn(cachedPage);await cachedPage.locator('#passphrase').fill(PHRASE);await cachedPage.locator('#unlockBtn').click();
   await cachedPage.locator('.kt-hero').waitFor();assert.equal(new URLSearchParams(new URL(cachedPage.url()).hash.slice(1)).get('title'),'anime:'+animeTitle.id,'A title deep link survives Google sign-in and unlocking');
   await cachedPage.getByText(titleFixture.description,{exact:true}).waitFor();
-  await cachedPage.waitForFunction(()=>document.querySelector('.title-poster img')?.naturalWidth===1);
-  await cachedPage.getByRole('button',{name:'Наруто Узумаки Главный герой',exact:true}).click();
-  await cachedPage.getByText('Главный герой истории. Мечтает стать Хокагэ.',{exact:true}).waitFor();
-  await cachedPage.getByRole('button',{name:'Закрыть персонажа',exact:true}).click();
+  await cachedPage.waitForFunction(()=>document.querySelector('.kt-hero .hero-backdrop-drift.kt-cover img')?.naturalWidth===1);
+  await checkNarutoDossier(cachedPage);
   assert.ok(cachedMetadata.length<=1&&cachedMetadata.every(path=>path==='/api/characters/17'),'Cached title/artwork stay local; opening the character may enrich its new attributes once: '+cachedMetadata.join(','));assert.deepEqual(externalArt,[],'Cached art decrypts from Drive without returning to the image source');
   const sceneErrors=[];cachedPage.on('pageerror',error=>sceneErrors.push(error.message));
   await cachedPage.setViewportSize({width:1280,height:900});await cachedPage.mouse.move(20,200);
-  assert.equal(await cachedPage.locator('.title-scene-images').count(),1,'One parallax backdrop layer');
+  assert.equal(await cachedPage.locator('.kt-hero-backdrop').count(),1,'One parallax backdrop layer');
   await cachedPage.evaluate(()=>window.scrollTo({top:400,behavior:'instant'}));
-  assert.ok(await cachedPage.locator('.title-scene-images').evaluate(e=>{const t=getComputedStyle(e).transform;return t==='none'||[...new DOMMatrixReadOnly(t).toFloat64Array()].every(Number.isFinite);}),'Parallax transform remains finite');
+  assert.ok(await cachedPage.locator('.kt-hero-backdrop').evaluate(e=>{const t=getComputedStyle(e).transform;return t==='none'||[...new DOMMatrixReadOnly(t).toFloat64Array()].every(Number.isFinite);}),'Parallax transform remains finite');
   assert.deepEqual(sceneErrors,[],'Contained title backdrop remains stable during pointer movement and scrolling');
   for(const width of [320,390,768,1280,1600]){
     await cachedPage.setViewportSize({width,height:900});assert.ok(await cachedPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Title dossier fits '+width);
     await cachedPage.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
     await cachedPage.screenshot({path:path.join(PROJECT,'test-output','title-page-'+width+'.png'),fullPage:false});
   }
+  await showTitleShowcase(cachedPage);
   await cachedPage.locator('#backToTitles').click();
   for(const [name,selector] of [['Маленькие плитки','.library-layout-compact'],['Список','.library-layout-list'],['Таблица','.library-table'],['Плитки','.library-layout-grid']]){await cachedPage.getByRole('button',{name,exact:true}).click();await cachedPage.locator(selector).waitFor();}
-  await cachedPage.getByRole('button',{name:'Раздел Аниме',exact:true}).click();await cachedPage.locator('.title-card').click();await cachedPage.locator('.title-related button').click();await cachedPage.locator('.kt-hero').waitFor();
+  await cachedPage.getByRole('button',{name:'Раздел Аниме',exact:true}).click();await cachedPage.locator('.title-card').click();await cachedPage.locator('.title-related').getByRole('button',{name:'Манга Первоисточник Наруто',exact:true}).click();await cachedPage.locator('.kt-hero').waitFor();
   await cachedPage.locator('.online-title-page .kt-hero').waitFor();
   assert.equal(await cachedPage.locator('.online-title-page .kt-hero h1').innerText(),'Наруто');assert.equal(await cachedPage.locator('.online-title-page').getAttribute('data-kind'),'manga','Related manga opens the exact title rather than starting an ambiguous name search');
   const sharedItem=organized.items.find(item=>item.collectionId===animeTitle.id&&item.category==='video');

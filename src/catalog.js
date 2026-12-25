@@ -1,3 +1,4 @@
+import {doramaCountry} from './doramas.js';
 import {matchesTaxonomy,formatLabel} from './catalog-taxonomy.js';
 import {localLabel,queryLabel} from './taxonomy.js';
 import {mangaPolicy,globalContentPolicy} from './manga-tag-policy.js';
@@ -76,7 +77,7 @@ export function normalizeCatalog(provider,data,kind='anime'){
     age:ageOf(a.rating),ageLabel:a.rating,episodes:a.episodes,chapters:a.chapters,volumes:a.volumes,status:a.status,startDate:a.aired?.from||a.published?.from,endDate:a.aired?.to||a.published?.to,
     score:Number(a.score)||null,trailer:a.trailer||null,episodesAired:a.episodes_aired??null,broadcast:a.broadcast?.string,ids:{mal:String(a.mal_id)},links:[{provider,url:a.url}]}));
   if(provider==='tvmaze')return list(data).map(value=>value.show||value).filter(a=>a.id).map(a=>record(provider,a.id,a.genres?.includes('Anime')?'anime':'tv',{
-    title:a.name,description:a.summary,cover:a.image?.original||a.image?.medium,format:a.type,genres:a.genres,status:a.status,startDate:a.premiered,endDate:a.ended,
+    title:a.name,description:a.summary,cover:a.image?.original||a.image?.medium,format:a.type,genres:a.genres,tags:[doramaCountry(a)].filter(Boolean),status:a.status,startDate:a.premiered,endDate:a.ended,
     ids:a.externals?.imdb?{imdb:a.externals.imdb}:{},episodes:a._embedded?.episodes?.length||null,episodeImages:Object.fromEntries((a._embedded?.episodes||[]).filter(e=>e.image?.medium||e.image?.original).map(e=>[String(e.season||1)+':'+e.number,safeImage(e.image.medium||e.image.original)])),
     releases:(a._embedded?.episodes||[]).filter(e=>e.airstamp).map(e=>({episode:e.number,season:e.season,date:e.airstamp,kind:'original',provider})),links:[{provider,url:a.url}]}));
   if(provider==='imdb'){

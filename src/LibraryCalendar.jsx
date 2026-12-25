@@ -1,3 +1,4 @@
+import {MOVE} from './motion-tokens.js';
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
 import {Bookmark,BookmarkCheck,ChevronLeft,ChevronRight,LoaderCircle} from 'lucide-react';
@@ -105,7 +106,7 @@ export default function LibraryCalendar({userId}){
  const slide=reduce?{initial:false,animate:{opacity:1},exit:{opacity:0}}:{initial:{opacity:0,x:direction*36},animate:{opacity:1,x:0},exit:{opacity:0,x:direction*-36}};
  return <section className="library-calendar" aria-label="Календарь выхода серий">
   <header className="lc-toolbar">
-   <div className="lc-modes" role="group" aria-label="Что показывать">{[['tracked','Отслеживаемые',trackedIds.length],['all','Все онгоинги',null]].map(([id,label,count])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>setMode(id)}>{view===id&&<motion.span className="lc-mode-active" layoutId="lc-mode" transition={reduce?{duration:0}:{type:'spring',stiffness:420,damping:36}}/>}<span>{label}</span>{count!=null&&<small>{count}</small>}</button>)}</div>
+   <div className="lc-modes" role="group" aria-label="Что показывать">{[['tracked','Отслеживаемые',trackedIds.length],['all','Все онгоинги',null]].map(([id,label,count])=><button key={id} type="button" aria-pressed={view===id} onClick={()=>setMode(id)}>{view===id&&<motion.span className="lc-mode-active" layoutId="lc-mode" transition={reduce?{duration:0}:MOVE}/>}<span>{label}</span>{count!=null&&<small>{count}</small>}</button>)}</div>
    <div className="lc-nav">
     <button type="button" aria-label="Предыдущий месяц" onClick={()=>shift(-1)}><ChevronLeft size={18}/></button>
     <AnimatePresence mode="popLayout" initial={false}><motion.strong key={dayKey(month)} {...slide} transition={{duration:.22,ease:[.22,1,.36,1]}}>{cap(monthName(month))} {month.getFullYear()}</motion.strong></AnimatePresence>

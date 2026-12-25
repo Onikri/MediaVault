@@ -17,6 +17,9 @@
 | FFmpeg | Локальная сборка и проверка MP4 в Colab | LGPL/GPL зависит от сборки · https://ffmpeg.org/legal.html |
 | JSZip 3.10.1 | CBZ/ZIP | MIT/GPLv3 · https://github.com/Stuk/jszip |
 | EPUB.js 0.3.93 | Книги EPUB | BSD-2-Clause · https://github.com/futurepress/epub.js |
+| ShazamIO 0.9.0 / shazamio-core 2.0.0 | Узнавание песни через серверы Shazam; неофициальный клиент | MIT · https://github.com/shazamio/ShazamIO |
+| aiohttp / aiohttp-retry | HTTP для ShazamIO | Apache-2.0 / MIT · https://github.com/aio-libs/aiohttp · https://github.com/inyutin/aiohttp_retry |
+| trace.moe API | Поиск аниме по кадру | https://soruly.github.io/trace.moe-api/ |
 
 `anime-dl-core` устанавливается как пакет, не копируется в проект. Его игроки используют переданный клиент HTTP, чтобы не передавать Google-токены источникам и не обращаться к API-каталогам. Оригинальная лицензия:
 

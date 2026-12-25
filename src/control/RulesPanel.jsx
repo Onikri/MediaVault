@@ -1,3 +1,4 @@
+import {MOVE} from '../motion-tokens.js';
 import {useEffect,useState} from 'react';
 import {AnimatePresence,motion,useReducedMotion} from 'motion/react';
 import {Minus,Plus} from 'lucide-react';
@@ -50,7 +51,7 @@ export default function RulesPanel({service,onSaved}){
    </div>
   </section>
   {error&&<p className="cc-error" role="alert">{error}</p>}
-  <AnimatePresence>{(dirty||done)&&<motion.div className="cc-savebar" role="status" initial={reduce?false:{opacity:0,y:16}} animate={{opacity:1,y:0}} exit={reduce?{opacity:0}:{opacity:0,y:16}} transition={{type:'spring',stiffness:420,damping:34}}>
+  <AnimatePresence>{(dirty||done)&&<motion.div className="cc-savebar" role="status" initial={reduce?false:{opacity:0,y:16}} animate={{opacity:1,y:0}} exit={reduce?{opacity:0}:{opacity:0,y:16}} transition={MOVE}>
    <span>{dirty?'Правила изменены, но ещё не сохранены':'Правила сохранены и уже действуют'}</span>
    {dirty&&<><button type="button" className="cc-button" disabled={busy} onClick={()=>setDraft(saved)}>Отменить</button><button type="button" className="btn btn-primary" disabled={busy} onClick={save}>{busy?'Сохраняем…':'Сохранить правила'}</button></>}
   </motion.div>}</AnimatePresence>

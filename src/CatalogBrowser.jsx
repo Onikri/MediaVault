@@ -1,5 +1,6 @@
 import {NavigationItem,NavigationRail} from './SectionNavigation.jsx';
 import {useSectionBrandFor} from './section-brand-store.js';
+import {isDorama} from './doramas.js';
 import {taxonomyFacts,genreOptions,formatOptions,classifyLabel,filterValues,hasCatalogFilters,readableCatalogLabels} from './catalog-taxonomy.js';
 import CatalogIndexProgress from './CatalogIndexProgress.jsx';
 import CatalogFilterDock,{SortMenu,splitTags} from './CatalogFilterDock.jsx';
@@ -47,6 +48,7 @@ const SORT_KEY='mediavault_catalog_sort_v1';
 // The manga index orders the whole catalogue on the server.
 const INDEX_SORTS=[['new','Сначала новые'],['old','Сначала старые'],['title','По названию'],['length','Больше глав'],['added','Недавно в каталоге']];
 const CONTENT_INDEX_SORTS=[['trending','Популярное сейчас'],['score','По рейтингу'],['new','Сначала новые'],['old','Сначала старые'],['title','По названию'],['updated','Недавно обновлённые']];
+const russianOrder=new Intl.Collator('ru').compare;
 const INDEXED_CONTENT_KINDS=new Set(['anime','ranobe','movie','tv']);
 // Enough whole rows for about two dozen cards, so the last row is never ragged.
 export const pageSize=columns=>{const c=Math.max(1,Math.min(10,Math.round(columns)||1));return Math.min(50,c*Math.ceil(24/c));};
@@ -64,7 +66,7 @@ const titlesWord=n=>{const t=n%10,h=n%100;return t===1&&h!==11?'тайтл':t>=2
 
 export function TitleDetails(props){return <WorldTitlePage {...props}/>;}
 
-export default function CatalogBrowser({service,state,onSubmitted,onItems,onOpenLibrary,initialQuery,initialFilters,initialKind,initialTarget,initialItem,destination,favoritesOnly=false,tabLabel='',railed=false}){
+export default function CatalogBrowser({service,state,onSubmitted,onItems,onOpenLibrary,initialQuery,initialFilters,initialKind,initialTarget,initialItem,destination,favoritesOnly=false,tabLabel='',railed=false,section=''}){
  const contentLanguageValue=useContentLanguage();
   const bookmarks=useCatalogFavorites(state.user?.sub);
   const [layout,setLayout]=useState(()=>{try{const value=localStorage.getItem('mediavault_catalog_view_v2');return ['grid','compact','list','table'].includes(value)?value:'grid';}catch{return 'grid';}});
@@ -107,7 +109,7 @@ export default function CatalogBrowser({service,state,onSubmitted,onItems,onOpen
   const sorts=indexSpine?INDEX_SORTS:contentBrowse?indexSorts:browsing&&BROWSE_KINDS.includes(kind)?CATALOG_SORTS:browsing&&legacyTrending?[CATALOG_SORTS[0],...SORTS.slice(1)]:SORTS;
   const sort=sorts.some(([id])=>id===order)?order:sorts[0][0];
   const {items:metadataItems,statuses,pages:metadataPages,loading:metadataLoading,retry}=useCatalog(query,kind,filters.year,service.server,page,composing,displayFilters,{sort,perPage,off:indexSpine||contentBrowse});
-  const contentIndex=useContentCatalog({service,state,kind,query,filters:indexFilters,rows:metadataItems,revision:tagPolicyVersion,page,limit:contentBrowse?perPage:30,sort:contentBrowse?sort:'',off:indexSpine});
+  const contentIndex=useContentCatalog({service,state,kind,section,query,filters:indexFilters,rows:metadataItems,revision:tagPolicyVersion,page,limit:contentBrowse?perPage:30,sort:contentBrowse?sort:'',off:indexSpine});
   const indexed=useMangaCatalog({query,kind,filters:indexFilters,language:sourceLanguage,sourceIds,service,page,sort:indexSpine?sort:'',limit:indexSpine?perPage:30,paused:!!selected,composing,revision:[sourceRevision,globalManga.results?.length||0,globalManga.state,tagPolicyVersion].join(':')});
   const contentSpine=kind!=='manga'&&indexSupportsStatus&&contentIndex.ready&&hasCatalogFilters(filters);
   const catalogueRows=indexed.ready?indexed.results:globalManga.results||noTitles;
@@ -129,15 +131,15 @@ export default function CatalogBrowser({service,state,onSubmitted,onItems,onOpen
   const voices=useVoices(kind==='anime'?items:noTitles,voice,service);
   const indexedRelease=supportsAvailability&&(contentBrowse||indexSpine&&indexed.ready&&browsing);
   const clientFilters=useMemo(()=>({...(contentBrowse?{}:displayFilters),status:indexedRelease?'':displayFilters.status}),[displayFilters,contentBrowse,indexedRelease]);
-  const matched=useMemo(()=>items.filter(item=>item.kind===kind&&(!favoritesOnly||bookmarks.has(item))&&
+  const matched=useMemo(()=>items.filter(item=>item.kind===kind&&(section!=='dorama'||isDorama(item))&&(!favoritesOnly||bookmarks.has(item))&&
     matchesFilters(item,clientFilters)&&(!voice||(voices.results[item.id]?.dubs||[]).some(d=>d.toLocaleLowerCase().includes(voice.toLocaleLowerCase())))),
-    [items,clientFilters,kind,voice,voices.results,favoritesOnly,bookmarks]);
+    [items,clientFilters,kind,section,voice,voices.results,favoritesOnly,bookmarks]);
   const visible=useMemo(()=>browsing?matched:sortTitles(matched,sort),[matched,sort,browsing]);
   const sourceFacets=useMemo(()=>kind==='manga'?mangaFacetOptions(indexed.taxonomy,indexed.facets,{sourceIds,sources:knownSources}):[],[kind,indexed.taxonomy,indexed.facets,sourceIds,knownSources,tagPolicyVersion]);
   const [sectionNode,setSectionNode]=useState(null);
   useSectionBrandFor(sectionNode,{sections:kinds,active:kind,onPick:value=>{setKind(value);setFilters({});setPage(1);}});
-  const genres=readableCatalogLabels([...genreOptions(kind),...[...mangaPolicy().rules.values()].filter(row=>row.category==='genre').map(row=>row.label),...items.flatMap(item=>item.genres||[]),...sourceFacets.filter(t=>classifyLabel(t.label,t.type==='genre'?'genres':'tags',kind)?.category==='genres').map(t=>classifyLabel(t.label,'genres',kind).label)]).filter(label=>classifyLabel(label,'genres',kind)&&(!(kind==='manga'||globalTags)||mangaPolicy().key(label)));
-  const tagOptions=kind==='book'?[]:readableCatalogLabels([...mangaPolicy().rules.values()].filter(row=>row.category!=='genre').map(row=>row.label).concat(sourceFacets.map(t=>t.label),items.flatMap(item=>item.tags||[]))).filter(label=>classifyLabel(label,'tags',kind)?.category==='tags').sort((a,b)=>a.localeCompare(b,'ru'));
+  const genres=useMemo(()=>readableCatalogLabels([...genreOptions(kind),...[...mangaPolicy().rules.values()].filter(row=>row.category==='genre').map(row=>row.label),...items.flatMap(item=>item.genres||[]),...sourceFacets.filter(t=>classifyLabel(t.label,t.type==='genre'?'genres':'tags',kind)?.category==='genres').map(t=>classifyLabel(t.label,'genres',kind).label)]).filter(label=>classifyLabel(label,'genres',kind)&&(!(kind==='manga'||globalTags)||mangaPolicy().key(label))),[kind,items,sourceFacets,tagPolicyVersion,globalTags]);
+  const tagOptions=useMemo(()=>kind==='book'?[]:readableCatalogLabels([...mangaPolicy().rules.values()].filter(row=>row.category!=='genre').map(row=>row.label).concat(sourceFacets.map(t=>t.label),items.flatMap(item=>item.tags||[]))).filter(label=>classifyLabel(label,'tags',kind)?.category==='tags').sort(russianOrder),[kind,items,sourceFacets,tagPolicyVersion]);
   const formats=formatOptions(kind);
   const hasMore=contentBrowse||contentSpine?contentIndex.hasMore:indexSpine?!!indexed.hasMore:browsing?metadataPages?page<metadataPages:metadataItems.length>=16:!(!contentIndex.hasMore&&metadataItems.length<16&&(!indexed.ready||!indexed.hasMore));
   const pageCounts=contentBrowse||contentSpine?[contentIndex.pages].filter(Boolean):indexSpine?[indexed.ready&&(indexed.workTotal||indexed.total)?Math.ceil((indexed.workTotal||indexed.total)/perPage):null].filter(n=>n>0):browsing?[metadataPages].filter(n=>n>0):[metadataPages,contentIndex.pages,kind==='manga'&&indexed.ready&&indexed.total?Math.ceil(indexed.total/30):null].filter(n=>n>0);
@@ -163,7 +165,7 @@ export default function CatalogBrowser({service,state,onSubmitted,onItems,onOpen
       onClick={()=>{setKind(id);setVoice('');setSourceIds([]);setFilters({year:'',genre:'',tag:'',format:'',age:''});setPage(1);}}/>)}
     </NavigationRail></>}
     <div className="blossom-catalog-body is-docked"><div className="blossom-catalog-content" ref={contentRef}>
-    <CatalogFilterDock mergeNavigation variant={railed?'drawer':'dock'} resultCount={visible.length} title={kinds.find(([id])=>id===kind)?.[1]||'Каталог'} search={<CatalogSearch query={query} onQuery={value=>{setQuery(value);setPage(1);}} suggestions={suggestions} loading={loading} onChoose={choose} onComposing={setComposing}/>} kind={kind} filters={displayFilters} defaultStatus={defaultStatus} onFilter={filter} sources={kind==='manga'?{options:sourceOptions.sources,error:sourceOptions.error,value:sourceIds,disabled:service.status!=='connected'||Number(service.session?.serverVersion)<16,onChange:value=>{setSourceIds(value);setPage(1);}}:null} onReset={()=>{setFilters({year:'',genre:'',tag:'',format:'',age:''});setVoice('');setPage(1);}} genres={genres} tags={tagOptions} formats={formats}
+    <CatalogFilterDock mergeNavigation variant={railed?'drawer':'dock'} resultCount={visible.length} title={section==='dorama'?'Дорамы':kinds.find(([id])=>id===kind)?.[1]||'Каталог'} search={<CatalogSearch query={query} onQuery={value=>{setQuery(value);setPage(1);}} suggestions={suggestions} loading={loading} onChoose={choose} onComposing={setComposing}/>} kind={kind} filters={displayFilters} defaultStatus={defaultStatus} onFilter={filter} sources={kind==='manga'?{options:sourceOptions.sources,error:sourceOptions.error,value:sourceIds,disabled:service.status!=='connected'||Number(service.session?.serverVersion)<16,onChange:value=>{setSourceIds(value);setPage(1);}}:null} onReset={()=>{setFilters({year:'',genre:'',tag:'',format:'',age:''});setVoice('');setPage(1);}} genres={genres} tags={tagOptions} formats={formats}
      voice={voice} onVoice={setVoice} voiceDisabled={service.status!=='connected'} voiceOptions={[...new Set([...voiceOptions.map(v=>typeof v==='string'?v:v.name),...Object.values(voices.results).flatMap(v=>v.dubs||[])])].filter(Boolean)}
      voiceNote={voice?`Проверяем озвучку найденных карточек, осталось ${voices.pending}.`:'Озвучка проверяется у первых 24 карточек страницы.'}
      language={kind==='manga'?{label:'Язык источника',value:sourceLanguage,options:SOURCE_LANGUAGES,onChange:value=>{setSourceLanguage(value);setSourceIds([]);setPage(1);},note:'Список источников ниже подстроится под этот язык.'}:['anime','movie','tv'].includes(kind)?{label:'Язык озвучки',value:contentLanguageValue,options:CONTENT_LANGUAGES,onChange:setContentLanguage,note:'Сначала покажем озвучки на этом языке.'}:null}/>
@@ -180,5 +182,6 @@ export default function CatalogBrowser({service,state,onSubmitted,onItems,onOpen
     {visible.length?layout==='table'?<CatalogResultsTable items={visible} onChoose={choose}/>:<AnimeGrid className={'media-grid catalog-grid library-layout-'+layout+' catalog-layout-'+layout}>{visible.map((item,i)=><AnimeCard depth favorite={bookmarks.has(item)} onFavorite={()=>bookmarks.toggle(item)} key={item.id} index={i} anime={blossomRecord({...item,genres:kind==='manga'?item.genres:item.genres.map(g=>genreLabels[g]||g)})} className="title-card catalog-card" titleName={item.title} category={item.kind} onOpen={()=>choose(item)} openLabel={'Выбрать '+item.title} artwork={<Poster item={item}/>} detail={[item.year,item.kind==='book'?(item.authors||[]).slice(0,2).join(', ')||item.format:item.format,item.episodes?item.episodes+' сер.':item.chapters?item.chapters+' гл.':null].filter(Boolean).join(' · ')||item.providerName||providers[item.provider]}/>)}</AnimeGrid>:loading?<SkeletonGrid count={6}/>:<div className="catalog-empty">{loading?<><span className="loading-ring"/><p>Собираем ответы каталогов…</p></>:<><Icon name="search" size={32}/><p>{emptyLabel}</p><small>{Object.values(statuses).some(s=>s==='unavailable')?'Некоторые каталоги недоступны. Попробуй другое написание или повтори поиск позже.':'Можно искать на русском, английском, японском, китайском и корейском. Результат зависит от названий и синонимов в каталогах.'}</small></>}</div>}
     {(visible.length>0||contentBrowse&&(page>1||contentIndex.hasMore))&&<CatalogPager page={page} pages={totalPages} hasMore={hasMore} onPage={goPage}/>}<p className="catalog-footnote">Каталоги дополняются подключёнными источниками Suwayomi. Отсутствие ответа сайта не подтверждает отсутствие произведения. Годы, жанры, возраст и статус выпуска фильтруются по известным сведениям.</p>
     {service.session?.worldCatalogueBrowse&&['movie','tv'].includes(kind)&&<p className="catalog-footnote">Метаданные <a href="https://www.omdb.org/en/us/content/Help%3ADataDownload" target="_blank" rel="noreferrer">omdb.org</a> · <a href="https://creativecommons.org/licenses/by/2.0/de/" target="_blank" rel="noreferrer">CC BY 2.0 DE</a>. Названия, жанры и теги адаптированы для каталога MediaVault.</p>}
+    {service.session?.worldCatalogueBrowse&&kind==='tv'&&<p className="catalog-footnote">Сведения о дорамах <a href="https://www.tvmaze.com/" target="_blank" rel="noreferrer">TVmaze</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>.</p>}
   </div></div></>;
 }

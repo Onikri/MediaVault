@@ -1,3 +1,4 @@
+import {MOVE} from './motion-tokens.js';
 import {useId,useState} from 'react';
 import {LayoutGroup,motion,useReducedMotion} from 'motion/react';
 import './reader-morph.css';
@@ -41,7 +42,7 @@ export function ReaderModeIcon({mode,beat=0}){return <Glyph mode={mode} beat={be
 function ModeButton({id,label,short,value,onChange,unavailable,compact,group}){
  const reduce=useReducedMotion(),[beat,setBeat]=useState(0),on=value===id,act=()=>{if(!reduce)setBeat(b=>b+1);};
  return <button aria-label={label} title={unavailable[id]||label} disabled={!!unavailable[id]} aria-pressed={on} onPointerEnter={event=>{if(event.pointerType==='mouse')act();}} onFocus={act} onClick={()=>{if(!on)act();onChange(id);}}>
-  {on&&<motion.span layoutId={group+'-lit'} className="reader-mode-lit" transition={reduce?{duration:0}:{type:'spring',stiffness:420,damping:34}}/>}
+  {on&&<motion.span layoutId={group+'-lit'} className="reader-mode-lit" transition={reduce?{duration:0}:MOVE}/>}
   <ReaderModeIcon mode={id} beat={beat}/>{!compact&&<span className="reader-mode-label" aria-hidden="true">{short}</span>}
  </button>;
 }

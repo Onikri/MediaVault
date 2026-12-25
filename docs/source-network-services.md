@@ -21,6 +21,7 @@ and the server transport (agent B).
 | `jp-vpn` | `mediavault-jp-vpn` | `jp-vpn`, `suwayomi-jp-vpn` | 8090 | Exit status: `/status`, `/health` |
 | | | | 1081 | Internal SOCKS worker (router only; do not call) |
 | `byparr` | `mediavault-byparr` | `byparr` | 8191 | FlareSolverr-style solver API |
+| `warp` | `mediavault-warp` | `warp` | 1080 | SOCKS5 for source rules with `exit: warp` |
 
 `suwayomi-jp-router` stays an alias because Suwayomi's SOCKS setting and
 `/data/manga-source-routes.json` (`httpProxy`, checked literally by
@@ -38,7 +39,8 @@ mode 0644, uid 1000, < 16 KB), which the server transport reads first:
 {"version": 1,
  "japan": {"httpProxy": "http://jp-router:8080", "status": "http://jp-vpn:8090/status",
            "hosts": ["comic-ryu.jp", "…the router whitelist, same as gateway.HOSTS…"]},
- "solver": {"url": "http://byparr:8191/v1", "maxTimeout": 60}}
+ "solver": {"url": "http://byparr:8191/v1", "maxTimeout": 60},
+ "warp": {"proxy": "socks5h://warp:1080"}}
 ```
 
 `hosts` is the router's whitelist. A source declared Japan-only whose host is
@@ -147,6 +149,15 @@ from Japan, the rest of the page loads direct. The browser keeps
 
 Health: `GET /docs` (cheap). Do not poll `GET /health`: it launches a browser
 for google.com each time. Keep at most two concurrent solves.
+
+## WARP
+
+On 2026-11-27, `warp-svc` hit the container's 512 MiB limit. The SOCKS
+process stayed running and DNS requests through the proxy failed until the
+container was restarted. The container now has a 1 GiB limit. Three
+consecutive failures of `warp-cli status` make it exit so Docker can restart
+both processes. The separate Docker health check tests external connectivity.
+Registration persists in `/opt/mediavault-network/warp`.
 
 ## Operations
 

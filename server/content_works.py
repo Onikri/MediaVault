@@ -335,12 +335,12 @@ def _stats(conn, kind):
     return {(avail, hentai): works for avail, hentai, works in conn.execute('SELECT avail,hentai,works FROM ' + STATS + ' WHERE kind=?', (kind,))}
 
 
-def _groups(conn, kind, policy, genre, tag, excludeGenre, excludeTag):
+def _groups(conn, kind, policy, genre, tag, excludeGenre, excludeTag, section=''):
     """Filter groups as content_catalog's clauses() builds them, as tests of a
     content_works row w; None when a needed index is not ready."""
     from catalog_taxonomy import _signed, compiled_work_tags, is_hentai
     groups = []
-    for field, wanted, negative in _signed(policy, kind, genre, tag, excludeGenre, excludeTag):
+    for field, wanted, negative in _signed(policy, kind, genre, tag, excludeGenre, excludeTag, section):
         if not wanted:
             if not negative:
                 groups.append({'test': '0', 'args': [], 'negative': False, 'works': 0, 'set': None, 'exact': True, 'hentai': False, 'keys': 0})
@@ -375,14 +375,14 @@ def _groups(conn, kind, policy, genre, tag, excludeGenre, excludeTag):
     return groups
 
 
-def page(conn, *, kind, genre='', tag='', excludeGenre='', excludeTag='', status='', sort='updated', limit=60, offset=0, policy=None):
+def page(conn, *, kind, genre='', tag='', excludeGenre='', excludeTag='', status='', sort='updated', limit=60, offset=0, policy=None, section=''):
     """(work keys, total, exact) of a page without row-level filters, or None
     when the materialized works cannot answer it yet."""
     from manga_tag_policy import current
     policy = policy or current()
     if kind not in KINDS or not ready(conn):
         return None
-    groups = _groups(conn, kind, policy, genre, tag, excludeGenre, excludeTag)
+    groups = _groups(conn, kind, policy, genre, tag, excludeGenre, excludeTag, section)
     if groups is None:
         return None
     if any(group['test'] == '0' for group in groups):
