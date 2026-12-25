@@ -7,6 +7,15 @@ import suwayomi_bridge as bridge
 from source_parser import SourceError
 
 ENV={'PUBLIC_URL':'https://media.example','SUWAYOMI_URL':'http://suwayomi:4567','SUWAYOMI_AUTH_FILE':'/private/auth'}
+def setUpModule():
+    # Fixture sources use small numbers that real sources (MangaHere, ReadManga) own.
+    import manga_native_sources
+    rest = {key: value for key, value in manga_native_sources.ADAPTERS.items() if len(key) > 3}
+    hidden = patch.object(manga_native_sources, "ADAPTERS", rest)
+    hidden.start()
+    unittest.addModuleCleanup(hidden.stop)
+
+
 class BridgeTests(unittest.TestCase):
     def test_unnumbered_comic_issues_remain_readable_at_their_source_indices(self):
         class Fake:

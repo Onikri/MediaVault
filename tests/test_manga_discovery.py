@@ -19,6 +19,15 @@ def wait_done(manager,owner,identity):
         time.sleep(.01)
     raise AssertionError('Discovery job did not finish')
 
+def setUpModule():
+    # Fixture sources use small numbers that real sources (MangaHere, ReadManga) own.
+    import manga_native_sources
+    rest = {key: value for key, value in manga_native_sources.ADAPTERS.items() if len(key) > 3}
+    hidden = patch.object(manga_native_sources, "ADAPTERS", rest)
+    hidden.start()
+    unittest.addModuleCleanup(hidden.stop)
+
+
 class NativeSourceFallbackTests(unittest.TestCase):
     def test_indexed_title_is_available_before_worker_fetch_and_conflicting_year_is_ignored(self):
         from manga_catalog_index import upsert
