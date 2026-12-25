@@ -49,6 +49,7 @@ def profiles():
     import manga_mangafive
     import manga_mangaplaza
     import manga_publus_sources
+    import manga_pixiv
     import manga_pixivcomic
     import manga_momonga
     import manga_mokuro
@@ -57,6 +58,8 @@ def profiles():
     import manga_toomics
     import manga_toonkotsu
     import manga_fourkhd
+    import manga_ganma
+    import manga_magapoke
     import manga_honeytoon_native
     import manga_hakusensha
     import manga_honto
@@ -182,7 +185,7 @@ def profiles():
                   manga_mangaplaza.SOURCES, manga_ebookrenta.SOURCES, manga_drecomics.SOURCES,
                   manga_flower_comics.SOURCES, manga_alphapolis.SOURCES, manga_coronaex.SOURCES, manga_publus_sources.SOURCES,
                   manga_docomo.SOURCES, manga_mangafive.SOURCES, manga_dmm.SOURCES, manga_pixivcomic.SOURCES,
-                  manga_bookwalker_jp.SOURCES, manga_mangalix.SOURCES, manga_toonz.SOURCES, manga_cubari.SOURCES,
+                  manga_bookwalker_jp.SOURCES, manga_pixiv.SOURCES, manga_ganma.SOURCES, manga_magapoke.SOURCES, manga_mangalix.SOURCES, manga_toonz.SOURCES, manga_cubari.SOURCES,
                   manga_mangahere.SOURCES, manga_mangack.SOURCES, manga_viz.SOURCES, manga_pornpics.SOURCES,
                   manga_akuma.SOURCES, manga_japanese_readers.SOURCES, manga_sugocomics.SOURCES,
                   manga_ninth_sources.SOURCES, manga_tenth_sources.SOURCES):

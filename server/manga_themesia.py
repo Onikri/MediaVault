@@ -216,7 +216,7 @@ class MangaThemesia:
                         break
                 if pages:
                     break
-        if not pages or not all(pages) or len(pages) > 500:
+        if not pages or not all(pages) or len(pages) > 1500:
             raise SourceError('MangaThemesia не предоставил полный список страниц открытой главы.')
         return pages
 
@@ -367,6 +367,13 @@ class ComicAsura(MangaThemesia):
         self.reader_selector = 'div > img.object-cover.mx-auto'
         self.CHAPTER_PATH = re.compile(rf'/(?:manga/{SEGMENT}/|chapter/)?({SEGMENT})/?')
 
+    def series_link(self, soup, url):
+        # The reader has no breadcrumb class; every title link on it leads to its own title.
+        links = {self.site_link(a['href'], url) for a in soup.select('a[href*="/manga/"]')}
+        own = {link for link in links if self.TITLE_PATH.fullmatch(urlsplit(link).path)
+               and urlsplit(url).path.startswith(urlsplit(link).path.rstrip('/') + '/')}
+        return own.pop() if len(own) == 1 else super().series_link(soup, url)
+
     def catalogue_route(self, page, query, sort, tag):
         params = {'name': query, 'page': page}
         if not query:
@@ -375,6 +382,10 @@ class ComicAsura(MangaThemesia):
             params['genres'] = tag
         return ('/advanced-search/?' + urlencode(params),
                 '.grid > a[href*=manga], .flex-wrap.flex a[href*=manga]', 'a:has(img[alt=Next])')
+
+    def page_headers(self, _url):
+        # The image CDN (2xstorage) accepts only the site's origin as Referer.
+        return {'Referer': self.ROOT + '/'}
 
     def card_label(self, card, anchor):
         img = card.select_one('img[title]')

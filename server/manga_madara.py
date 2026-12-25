@@ -195,7 +195,7 @@ class Madara:
         self.chapter_lock = threading.Lock() if self.chapter_cache is not None else None
         self.host = urlsplit(root).hostname
         self.TITLE_PATH = re.compile(rf'/{section}/({SEGMENT})/?')
-        chapter_path = rf'(?:tomo-[1-9]\d{{0,2}}/)?{SEGMENT}' if chapter_volumes else SEGMENT
+        chapter_path = rf'(?:{SEGMENT}/)?{SEGMENT}' if chapter_volumes else SEGMENT
         if quality_paths:
             chapter_path += r'(?:/v(?:1-high|2-full)-quality)?'
         self.CHAPTER_PATH = re.compile(rf'/{section}/({SEGMENT})/({chapter_path})/?')
@@ -765,6 +765,11 @@ class CartoonPorn(Madara):
 
 
 class MadaraJsonChapters(Madara):
+    def html_request(self, http, page, query, sort, tag):
+        path, params = super().html_request(http, page, query, sort, tag)
+        # Here the address with a slash bounces through plain HTTP.
+        return path.rstrip('/') or '/' if self.host == 'www.kunmanga.online' else path, params
+
     def page_headers(self, _url):
         return {'Referer': self.ROOT + '/'}
 
@@ -851,7 +856,9 @@ class TopManhuaFan(Madara):
     def html_request(self, http, page, query, sort, tag):
         if query and not tag:
             return ('/', {'s': query, 'post_type': 'wp-manga', **({'page': page} if page > 1 else {})}) if page <= 100 else ('', {})
-        return super().html_request(http, page, query, sort, tag)
+        # The address with a slash bounces through plain HTTP.
+        path, params = super().html_request(http, page, query, sort, tag)
+        return path.rstrip('/'), params
 
     def html_search_paginates(self):
         return True

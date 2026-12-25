@@ -53,6 +53,14 @@ def cgi_route(url, referer):
     return mode in ('1', '2', '3') and bool(re.fullmatch(r'\d{4}_\d{4}\.bin', file))
 
 
+def stored_file(url, target):
+    """The publisher's reader may hand a page file over to its own signed storage."""
+    source, store = urlsplit(url), urlsplit(target)
+    name = dict(parse_qsl(source.query)).get('file', '')
+    return bool(name and store.scheme == 'https' and store.path.endswith('/' + name)
+                and (source.netloc, store.netloc) == ('bs-comicdc.bookagency.jp', 'storage-comicdc.bookagency.jp'))
+
+
 def epub_route(url, bearer):
     parts = urlsplit(url)
     if bearer and (not isinstance(bearer, str) or not TOKEN.fullmatch(bearer)):
@@ -96,7 +104,7 @@ def unique_links(episode, pages):
 
 def xml_request(http, target, referer):
     data, final, _ = http.document(target, headers={'Referer': referer}, action='clipstudio-cgi')
-    if final != target:
+    if final != target and not stored_file(target, final):
         raise SourceError('Clip Studio Reader перенаправил запрос XML.')
     return xml(data)
 

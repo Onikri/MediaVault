@@ -319,7 +319,7 @@ class InitManga(DirectCatalogue):
             try:
                 passphrase = base64.b64decode(params['decryption_key'], validate=True)
                 salt = bytes.fromhex(payload['salt'])
-                if not 1 <= len(salt) <= 64:
+                if not 1 <= len(salt) <= 512:
                     raise ValueError('Salt size')
                 key = hashlib.pbkdf2_hmac('sha512', passphrase, salt, 999, 32)
             except (ValueError, KeyError, TypeError, binascii.Error):

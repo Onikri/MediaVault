@@ -3,9 +3,9 @@
 import re
 from urllib.parse import parse_qs, quote, unquote, urlsplit, urlunsplit
 
-from manga_direct_catalogues import Browse, DirectCatalogue, Layout, MANGA, SERIES, SLUG
+from manga_direct_catalogues import SERIES, SLUG
 from manga_madara import SEGMENT, image_url, node_text, release_date
-from manga_series_port import Archive, Cards, MAX_CHAPTERS, MAX_PAGES, Meta, SeriesPort, number, picture
+from manga_series_port import MAX_CHAPTERS, MAX_PAGES, Meta, SeriesPort, number, picture
 from manga_vinetheme import dictionaries, flight_models, flight_stream, resolve_fields
 from manga_webcomics import param, query_url
 from source_parser import SourceAccessError, SourceError, SourcePaidError
@@ -22,7 +22,7 @@ def items(value, key):
 
 
 def segment(value):
-    if not isinstance(value, str) or not value or len(value) > 180:
+    if not isinstance(value, str) or not value or len(value) > 240:
         return ''
     value = quote(value, safe='')
     return value if re.fullmatch(SEGMENT, value) else ''
@@ -210,40 +210,6 @@ class RevivalScans(JsonSeries):
     def pages(self, http, url):
         return [image_url(row.get('url'), url) if isinstance(row, dict) else ''
                 for row in self.unpack(http, url, 'pages', list)]
-
-
-class MangaBolt(DirectCatalogue):
-    def __init__(self, identity):
-        super().__init__(identity, Layout(
-            MANGA, rf'/chapter/({SEGMENT})-chapter-{SEGMENT}/?', Cards('', ''),
-            Meta('#main-content h1', 'div.flex img', 'div.bg-bg-secondary div.px-6 div.flex-col div.text-text-muted'),
-            Archive('div.w-full div.bg-bg-secondary:has(div.grid)', anchor='div.grid a'),
-            '.js-pages-container img.js-page:not(noscript img)', Browse('/manga-list/'),
-        ))
-
-    def catalogue(self, http, page=1, *, query='', sort='popular', tag=''):
-        query = self.catalogue_params(page, query, tag)
-        rows = {}
-        if sort == 'updated' and not query:
-            if page != 1:
-                return [], False
-            doc, final = self.document(http, self.ROOT + '/latest')
-            for card in doc.select('div.bg-bg-secondary:has(a[href*="/chapter/"])'):
-                link = self.site_link(card.select_one('a[href*="/chapter/"]')['href'], final)
-                slug = self.chapter_key(link)
-                title = node_text(card.select_one('.font-bold')).partition('Chapter')[0].strip()
-                if slug and title:
-                    rows[slug] = self.record(f'{self.ROOT}/manga/{slug}/', title, picture(card.select_one('img'), final))
-            return list(rows.values()), False
-        url = query_url(self.ROOT + '/manga-list/', page=page, **({'search': query} if query else {})) + '&_=/'
-        data = self.json(http, url)
-        for row in items(data, 'mangas'):
-            if isinstance(row, dict) and (slug := segment(row.get('slug'))) and isinstance(row.get('name'), str):
-                rows[slug] = self.record(f'{self.ROOT}/manga/{slug}/', row['name'], image_url(row.get('image_url'), url))
-        return list(rows.values()), bool(data.get('next_page_url'))
-
-    def pages(self, http, url):
-        return list(dict.fromkeys(value for value in super().pages(http, url) if value))
 
 
 class KodokuStudio(JsonSeries):
@@ -639,12 +605,8 @@ def public_api(host, path, query):
     if host == 'www.xomanga.site':
         return not query and bool(re.fullmatch(rf'/index\.json|/manga/{SEGMENT}/(?:details\.json|chapters/{SEGMENT}\.json)', path))
     if host == 'www.revivalscans.com':
-        return not query and bool(re.fullmatch(rf'/series(?:/{SEGMENT}/?)?|/read/{SEGMENT}/{SEGMENT}/?', path))
-    if host == 'mangabolt.com' and path == '/manga-list/':
-        args = parse_qs(query, keep_blank_values=True)
-        return (set(args) <= {'page', 'search', '_'} and args.get('_') == ['/'] and
-                len(args.get('page', [])) == 1 and bool(re.fullmatch(r'[1-9]\d{0,3}', args['page'][0])) and
-                len(args.get('search', [])) <= 1 and len(args.get('search', [''])[0]) <= 160)
+        return not query and bool(re.fullmatch(
+            rf'/series(?:/{SEGMENT}/?)?|/read/{SEGMENT}/{SEGMENT}/?|/api/images/(?:{SEGMENT}/){{1,4}}[\w.-]{{1,80}}', path))
     if host in {'kodokustudio.com', 'kodokueasyaccess.com'}:
         return not query and bool(re.fullmatch(
             rf'/api/series(?:/{KodokuStudio.SLUG}(?:/chapters(?:/{SEGMENT}/[a-z]{{2,8}})?)?)?', path))
@@ -674,6 +636,7 @@ def public_api(host, path, query):
 
 
 def sources():
+    from manga_html_archives import MangaBolt
     from manga_third_batch_profiles import PAYLOADS
 
     classes = {'xomanga': XoManga, 'revivalscans': RevivalScans, 'mangabolt': MangaBolt,

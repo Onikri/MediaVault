@@ -27,6 +27,15 @@ def done(manager, identity):
     raise AssertionError('Job did not complete')
 
 
+def setUpModule():
+    # Fixture sources use small numbers that real sources (MangaHere, ReadManga) own.
+    import manga_native_sources
+    rest = {key: value for key, value in manga_native_sources.ADAPTERS.items() if len(key) > 3}
+    hidden = patch.object(manga_native_sources, "ADAPTERS", rest)
+    hidden.start()
+    unittest.addModuleCleanup(hidden.stop)
+
+
 class NetworkRecoveryTests(unittest.TestCase):
     def test_japanese_query_keeps_native_and_latin_alias_not_russian_display_name(self):
         values = ['Бродяга', 'Vagabond', 'バガボンド', 'Bagabondo', '배가본드']

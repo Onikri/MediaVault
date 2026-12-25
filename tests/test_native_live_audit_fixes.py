@@ -324,9 +324,9 @@ class DomainMoveTests(TestCase):
         import manga_native_registry
 
         profiles = dict(manga_native_registry.profiles())
-        expected = {'2738031143723682744': 'https://www.goodtoon012.com', '3967449247820755680': 'https://dokiraw.men',
-                    '6596496791271983268': 'https://008.toonkor.net', '4730948540511990292': 'https://kodokustudio.com',
-                    '7393909338134202317': 'https://w4.theexiledheavyknight.com', '80073424419623517': 'https://mistscans.org',
+        expected = {'2738031143723682744': 'https://www.goodtoon012.com', '3967449247820755680': 'https://dokiraw.site',
+                    '6596496791271983268': 'https://019.toonkor.net', '4730948540511990292': 'https://kodokustudio.com',
+                    '7393909338134202317': 'https://w5.theexiledheavyknight.com', '80073424419623517': 'https://mistscans.org',
                     '3062846066388633553': 'https://webtoonscan.org', '1024627298672457456': 'https://www.manganato.gg',
                     '2528986671771677900': 'https://www.mangakakalove.com'}
         for sid, root in expected.items():

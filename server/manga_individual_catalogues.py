@@ -67,7 +67,7 @@ class MangaPill(HTML):
                 url = self.ROOT + '/chapters'
             else:
                 url = self.ROOT + '/'
-                spec = Cards('div:has(> h4:-soup-contains("Trending")) > .grid > div:not([class])',
+                spec = Cards('div:has(h4:-soup-contains("Trending")) > .grid > div:not([class])',
                              self.cards.link, self.cards.title, next='')
         return self.card_rows(*self.document(http, url), spec)
 
@@ -261,7 +261,7 @@ class MangaRw(HTML):
         if tag:
             return [], False
         path = '/browse' if query or sort == 'updated' else '/'
-        url = query_url(self.ROOT + path, page=page, **({'search': query} if query else {}))
+        url = query_url(self.ROOT + path, page=page, **({'q': query} if query else {}))
         doc, final = self.document(http, url)
         spec = Cards(self.cards.rows, '', title_attr='title', next=f'a[href*="page={page+1}"]')
         for a in doc.select(self.cards.rows):
@@ -366,6 +366,7 @@ class Toonkor(HTML):
         super().__init__('toonkor', Cards('.section-item-inner', '.section-item-title a', '.section-item-title h3', next=''),
                          Meta('table.bt_view1 td.bt_title', '.bt_thumb img', 'td.bt_over', author='td.bt_label span.bt_data'),
                          Archive('table.web_list tr'), '', title=rf'/({SEGMENT})/?', chapter=rf'/({SEGMENT})/?')
+        self.legacy_hosts = frozenset({'008.toonkor.net', 'toonkor2.org'})
 
     def catalogue(self, http, page=1, *, query='', sort='popular', tag=''):
         query = self.catalogue_params(page, query, tag)

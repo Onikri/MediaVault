@@ -96,7 +96,9 @@ class MangaDraft(LinkedArchive):
 
     def series(self, http, url):
         record, doc, final = self.project(http, url)
-        links = doc.select('div.mt-7 div a[href]:not(:has(img))')
+        # The chapter list sits in a <template>, whose contents CSS selectors skip.
+        links = [node for box in doc.select('div.mt-7') for node in box.find_all('a', href=re.compile('/reader/'))
+                 if not node.find('img')]
         if links and 'c.' not in links[0]['href']:
             links = links[:1]
         rows = {}
@@ -105,8 +107,10 @@ class MangaDraft(LinkedArchive):
             if not target or not self.CHAPTER_PATH.fullmatch(urlsplit(target).path):
                 continue
             target = query_url(target, mv_title=urlsplit(final).path)
-            label = node_text(node.select_one('[class~="group-hover:text-secondary"]')) or node_text(node)
-            rows[target] = self.chapter(target, label, n)
+            heading = node.find(class_='group-hover:text-secondary')
+            label = node_text(heading) or node_text(node)
+            stamp = node_text(heading.find('span')) if heading and heading.find('span') else ''
+            rows[target] = self.chapter(target, label.removesuffix(stamp).strip() or label, n)
         return record, self.order(rows)
 
     def pages(self, http, url):

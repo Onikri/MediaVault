@@ -24,6 +24,20 @@ LIVE = ('search', 'catalogue', 'metadata', 'chapters', 'pages')
 HOLD_NAMES = frozenset({'MangaLib', 'HentaiLib', 'SlashLib', 'Senkognito', 'HentaiChan', 'HenChan',
                         'HentaiChan.cc', 'Hitomi', 'HManga', 'ReManga', 'Remanga', 'YaoiChan'})
 
+# Archives of drawn pornography whose listings mix in sexualised minors. Their
+# profiles are never switched on, whatever a probe returns.
+NOT_CARRIED = frozenset('''
+    all.akuma all.allporncomicsco all.comicsvalley all.danbooru all.doujiva all.fsicomics all.hdoujin
+    all.hentai3 all.hentaienvy all.hentaiera all.hentaifox all.hentaihand all.hentailoop all.hentairox
+    all.hentaizap all.imhentai all.koharu all.luscious all.mitaku all.myreadingmanga all.nhentaicom
+    all.nhentaito all.nhentaixxx all.simplyhentai all.yabai en.cartoonporn en.doujinio en.doujins
+    en.eggporncomics en.eighteenporncomic en.fourporncomic en.hentai3zcc en.hentaifc en.hentaihere en.hentaikun
+    en.hentaipill en.hentaisco en.ilikecomix en.milftoon en.myhentaicomics en.oppaistream en.porncomix
+    en.pornhwadbreader en.spyfakku en.xlecx en.xyzcomics ja.momonga ja.raw18 ru.allhentai ru.henchan ru.hentailib
+    ru.nudemoon
+'''.split())
+PACKAGE_PREFIX = 'eu.kanade.tachiyomi.extension.'
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -55,11 +69,14 @@ def main():
         writer.writeheader()
         writer.writerows(rows)
     known = {row['source_id'] for row in rows if row['source'] not in HOLD_NAMES}
+    carried = {row['source_id'] for row in rows
+               if row['package'].removeprefix(PACKAGE_PREFIX) not in NOT_CARRIED}
     try:
         current = set(json.loads(ACTIVATION.read_text(encoding='utf-8'))['sourceIds'])
     except (OSError, ValueError, KeyError):
         current = set()
-    listed = sorted((current | passed) & known)
+    # NOT_CARRIED stops new activations only: sources that already run directly stay on.
+    listed = sorted((current | passed & carried) & known)
     ACTIVATION.write_text(json.dumps({'checkedAt': date.today().isoformat(), 'sourceIds': listed}, indent=0) + '\n',
                           encoding='utf-8')
     print(json.dumps({'probed': len(final), 'passed': len(passed), 'activated': len(listed)}))

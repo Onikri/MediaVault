@@ -158,14 +158,23 @@ class SixthBatchTests(TestCase):
     def test_rinko_locked_chapter_and_ajax_scope(self):
         profile = self.source('Rinko Comics')
         title = profile.ROOT + '/comic/example/'
-        http = fixture({title: '<div class="comic-info-upper"><h1>Example</h1></div>'
-                        '<li class="chapter" data-reason="coins" data-permalink="/example-chapter-1/">'
-                        '<a href="#"><span class="chapter-number">Chapter 1</span></a></li>'})
-        chapter = profile.inspect(title, http)['episodes'][0]
-        self.assertFalse(chapter['available'])
-        form = {'action': 'load_more_chapters', 'nonce': 'public123', 'comic_id': '9', 'offset': '10'}
+        entry = '<span><span>Chapter {0}</span><span>Sep 9, 2026 · 17 views</span></span></a>'
+        http = fixture({title: '<main><h1>Example</h1><a class="chapter-item" href="#" data-reason="coins" '
+                        'data-permalink="/chapter/example-chapter-2/">' + entry.format(2)
+                        + '<a class="chapter-item" href="/chapter/example-chapter-1/">' + entry.format(1) + '</main>'})
+        opened, locked = profile.inspect(title, http)['episodes']
+        self.assertTrue(opened.get('available', True))
+        self.assertEqual(opened['publishedAt'], '2026-09-09')
+        self.assertFalse(locked['available'])
+        form = {'action': 'load_more_chapters', 'nonce': 'public123', 'comic_id': '9', 'offset': '10',
+                'order': 'desc', 'ui': 'v2'}
         self.assertTrue(manga_rinko.public_form(manga_rinko.AJAX, form, title))
         self.assertFalse(manga_rinko.public_form(manga_rinko.AJAX, form, 'https://example.com/comic/example/'))
+        mask, plain = bytes(range(16)), b'["https://media.example/1.webp", "https://media.example/2.webp"]'
+        payload = base64.b64encode(mask + bytes(b ^ mask[i % 16] for i, b in enumerate(plain))).decode()
+        self.assertEqual(manga_rinko.page_list(payload), json.loads(plain))
+        with self.assertRaises(SourceError):
+            manga_rinko.page_list('not base64')
 
     def test_speedbinb_selects_page_keys_and_preserves_order(self):
         cid, key = 'title-1', 'A' * 32

@@ -15,7 +15,7 @@ SIZE = 20
 
 
 def public_api(host, path, query):
-    if host not in HOSTS or path != '/api/index.html':
+    if host not in HOSTS or path != '/api/':
         return False
     pairs = parse_qsl(query)
     args = dict(pairs)
@@ -50,7 +50,7 @@ class JJCos(SeriesPort):
         params = {'page': page}
         if query or tag:
             params['query'] = query or tag[:160]
-        payload = self.json(http, query_url(ROOT + '/api/index.html', **params))
+        payload = self.json(http, query_url(ROOT + '/api/', **params))
         rows = payload.get('posts')
         if not isinstance(rows, list):
             raise SourceError('JJCOS изменил структуру каталога.')

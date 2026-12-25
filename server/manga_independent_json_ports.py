@@ -40,10 +40,13 @@ def rows_of(value, key):
 
 class NexComic(JsonSeries):
     def __init__(self, identity):
-        super().__init__(identity, SERIES, rf'/series/{SLUG}/chapter/{SEGMENT}/?', interval=.35)
+        super().__init__(identity, SERIES, rf'/series/{SLUG}/(?:chapter/)?{SEGMENT}/?', interval=.35)
 
     def title_for(self, url):
         return self.ROOT + '/series/' + self.chapter_key(url)
+
+    def chapter_identity(self, url):
+        return super().chapter_identity(url).replace('/chapter/', '/')
 
     def saved_title_url(self, url):
         value = self.canonical(url)
@@ -55,7 +58,7 @@ class NexComic(JsonSeries):
     def saved_chapter(self, row, root, title):
         value = super().saved_chapter(row, root, title)
         if match := re.fullmatch(rf'/{SLUG}/({SEGMENT})/?', urlsplit(value).path):
-            return f'{self.ROOT}/series/{match[1]}/chapter/{match[2]}'
+            return f'{self.ROOT}/series/{match[1]}/{match[2]}'
         return value
 
     def record_data(self, row):
@@ -102,7 +105,8 @@ class NexComic(JsonSeries):
             for item in dictionaries(model):
                 if keys <= item.keys():
                     found = resolve_fields(item, models, [100000])
-                    if isinstance(found.get('pages', []), list):
+                    # Neighbouring chapters are listed with their page lists left empty.
+                    if isinstance(found.get('pages', []), list) and found.get('pages') != []:
                         return found
         raise SourceError('Источник изменил данные читалки.')
 
@@ -119,7 +123,7 @@ class NexComic(JsonSeries):
             chapter, n = segment(str(row.get('id') or '').rsplit(':', 1)[-1]), number(row.get('chapterNumber'))
             if not chapter or n is None:
                 continue
-            target = f'{self.ROOT}/series/{slug}/chapter/{chapter}'
+            target = f'{self.ROOT}/series/{slug}/{chapter}'
             label = f'Chapter {n:g}' + (' - ' + str(row['title']) if row.get('title') else '')
             timestamp = row.get('publishedAt')
             date = date_seconds(timestamp / 1000) if type(timestamp) in {int, float} else ''
@@ -127,7 +131,7 @@ class NexComic(JsonSeries):
         return self.record_data(item), self.order(chapters)
 
     def pages(self, http, url):
-        data = self.flight(http, url, {'chapterNumber', 'pages'})
+        data = self.flight(http, self.ROOT + self.chapter_identity(url), {'chapterNumber', 'pages'})
         rows = sorted(rows_of(data, 'pages'), key=lambda item: number(item.get('pageNumber')) or 0)
         return [image_url(item.get('url'), url) for item in rows]
 
@@ -304,7 +308,7 @@ def post_json(adapter, http, url, data):
 class MangaYi(DirectCatalogue):
     def __init__(self, identity):
         super().__init__(identity, Layout(
-            rf'/read/{SLUG}/?', rf'/read/{SLUG}/{SEGMENT}/?', Cards('', ''),
+            rf'/read/{SLUG}/?', rf'/read/{SLUG}/(?:chapter/)?{SEGMENT}/?', Cards('', ''),
             Meta('h1.m-title', '.cover-wrap img.cover-image', '.m-summary p', genres='.m-genres .pill',
                  author='.m-authors', status='.m-stat:-soup-contains("Status") .value'),
             Archive('div.chapters-list a.c:not(.unreleased)', anchor='', title='.t', date='.chapter-d'),
@@ -727,7 +731,7 @@ def public_api(host, path, query):
     if host == 'nexcomic.com':
         if path == '/api/local/popular':
             return query == 'limit=100&period=all'
-        return not query and bool(re.fullmatch(rf'/api/local/series|/series/{SEGMENT}(?:/chapter/{SEGMENT})?\.rsc', path))
+        return not query and bool(re.fullmatch(rf'/api/local/series|/series/{SEGMENT}(?:/{SEGMENT})?\.rsc', path))
     if host != 'flamecomics.xyz':
         return False
     match = re.fullmatch(rf'/_next/data/{BUILD}/(?:(?:latest|browse)|series/({ID})(?:/({SEGMENT}))?)\.json', path)

@@ -29,6 +29,7 @@ class DokiRaw(DirectCatalogue):
             query('/search/manga', 'keyword'),
             Browse('/search/manga', (('status', '-1'), ('sort', '15'), ('page', '{page}'))),
         ))
+        self.legacy_hosts = frozenset({'dokiraw.men', 'dokiraw.quest'})
 
     def catalogue(self, http, page=1, *, query='', sort='popular', tag=''):
         query = self.catalogue_params(page, query, tag)
@@ -734,9 +735,10 @@ class MangaGeko(DirectCatalogue):
             args['q'] = query
         url = query_url(self.ROOT + '/browse-comics/data/', **args)
         data = self.json(http, url)
-        if not isinstance(data, dict) or not isinstance(data.get('html'), str):
+        markup = data.get('results_html', data.get('html')) if isinstance(data, dict) else None
+        if not isinstance(markup, str):
             raise SourceError('Источник изменил формат выдачи.')
-        rows, _ = self.card_rows(BeautifulSoup(data['html'], 'html.parser'), url, self.layout.cards)
+        rows, _ = self.card_rows(BeautifulSoup(markup, 'html.parser'), url, self.layout.cards)
         return rows, page < (number(data.get('num_pages')) or 0)
 
     def chapters(self, http, doc, url):

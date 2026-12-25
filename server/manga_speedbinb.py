@@ -1,6 +1,7 @@
 """SpeedBinb public reader transport and image layout, ported from Keiyoushi (Apache-2.0)."""
 
 from collections import OrderedDict
+from http.cookiejar import CookieJar
 from io import BytesIO
 import json
 import re
@@ -30,6 +31,8 @@ READER_HOSTS = ('booklive.jp', 'cmoa.jp', 'kirapo.jp', 'futabanet.jp', 'ohtabook
                 'bricks.pub')
 ALLOWED_INFO = re.compile(r'/[^?#]*bibGetCntntInfo(?:\.php)?')
 U_KEYS = tuple(f'u{i}' for i in range(10))
+# Yanmaga names the opened chapter in the reader's own info address.
+INFO_KEYS = {'random_identification': re.compile(r'[0-9a-f]{32}'), 'type': re.compile('comics|books|gravures|gravure_books')}
 GRANTS = OrderedDict()
 GUARD = Lock()
 
@@ -99,7 +102,8 @@ def api_route(url, referer, action):
     if action == 'speedbinb-info':
         return (same_network(parts.hostname or '', READER_HOSTS)
                 and bool(ALLOWED_INFO.fullmatch(parts.path))
-                and set(params) <= {'cid', 'k', 'dmytime', *U_KEYS}
+                and set(params) <= {'cid', 'k', 'dmytime', *U_KEYS, *INFO_KEYS}
+                and all(rule.fullmatch(params[key]) for key, rule in INFO_KEYS.items() if key in params)
                 and bool(CID.fullmatch(params.get('cid', '')))
                 and bool(re.fullmatch(r'[A-Za-z0-9_-]{32}', params.get('k', '')))
                 and bool(re.fullmatch(r'[0-9]{13}', params.get('dmytime', ''))))
@@ -123,16 +127,32 @@ def _load(http, url, referer, action, callback=False):
     return json.loads(raw)
 
 
-def remember(refs, referer):
+def remember(refs, referer, cookies=()):
     if not 1 <= len(refs) <= MAX_PAGES:
         raise SourceError('SpeedBinb не предоставил список страниц главы.')
     token = secrets.token_urlsafe(15)
     refs = [(public_url(url, resolve_dns=False), data) for url, data in refs]
     with GUARD:
-        GRANTS[token] = (monotonic() + 1800, referer, dict(refs))
+        GRANTS[token] = (monotonic() + 1800, referer, dict(refs), tuple(cookies))
         while len(GRANTS) > 256:
             GRANTS.popitem(last=False)
     return [url + '#' + MARKER + token for url, _ in refs]
+
+
+def grant_cookies(value):
+    with GUARD:
+        entry = GRANTS.get(urlsplit(value).fragment.removeprefix(MARKER))
+    return entry[3] if entry else ()
+
+
+def file_cookies(http, base):
+    """Readers behind CloudFront hand out signed cookies with the chapter; the files need them."""
+    host = urlsplit(base).hostname or ''
+    jar = getattr(getattr(http, 'session', None), 'cookies', None)
+    if not isinstance(jar, CookieJar):
+        return []
+    return [(c.name, c.value, c.domain, c.path) for c in jar
+            if c.name.startswith('CloudFront-') and ('.' + host).endswith('.' + c.domain.lstrip('.'))]
 
 
 def grant(value):
@@ -166,17 +186,18 @@ def reader_pages(http, doc, final):
     args = {key: value for key, value in reader_args.items() if key in U_KEYS}
     args.update((key, value) for key, value in parse_qsl(urlsplit(info).query) if key in U_KEYS)
     cid = content.get('data-ptbinb-cid') or reader_args.get('cid', '')
-    return chapter_pages(http, info, cid, final, args)
+    named = {key: value for key, value in parse_qsl(urlsplit(info).query) if key in INFO_KEYS}
+    return chapter_pages(http, info, cid, final, args, named)
 
 
-def chapter_pages(http, endpoint, cid, referer, reader_args=None):
+def chapter_pages(http, endpoint, cid, referer, reader_args=None, info_args=None):
     referer = reader_url(referer)
     if not CID.fullmatch(cid):
         raise SourceError('Некорректный идентификатор главы SpeedBinb.')
     timer = str(int(time() * 1000))
     u_args = reader_args or {}
     key = shared_key(cid)
-    info_url = query_url(endpoint, {**u_args, 'cid': cid, 'k': key, 'dmytime': timer})
+    info_url = query_url(endpoint, {**(info_args or {}), **u_args, 'cid': cid, 'k': key, 'dmytime': timer})
     try:
         meta = _load(http, info_url, referer, 'speedbinb-info')
         if meta.get('result') != 1:
@@ -216,7 +237,7 @@ def chapter_pages(http, endpoint, cid, referer, reader_args=None):
             else:
                 url = query_url(base + 'img/' + src, {**dated, **u_args})
             pages.append((url, keys))
-        return remember(pages, referer)
+        return remember(pages, referer, file_cookies(http, base))
     except (AttributeError, IndexError, KeyError, TypeError, ValueError, RecursionError):
         raise SourceError('Источник изменил данные открытой главы SpeedBinb.') from None
 

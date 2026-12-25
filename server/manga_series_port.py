@@ -76,6 +76,7 @@ def series_api(host, path, query):
     from manga_natsuid import public_api as natsuid
     from manga_ninehentai import public_api as ninehentai
     from manga_ososedki import public_api as ososedki
+    from manga_pixiv import public_api as pixiv
     from manga_pixivcomic import public_api as pixivcomic
     from manga_pornpics import public_api as pornpics
     from manga_public_galleries import public_api as gallery_api
@@ -125,7 +126,7 @@ def series_api(host, path, query):
                                                      mangameets, manga_park, mangabox, mangaone, asura, lusttoon, corocoro,
                                                      ciao, dynasty, mokuro, toonkotsu, firecross, hakusensha,
                                                      drecomics, ebookrenta, mangaplaza, coronaex, publus, docomo, mangafive,
-                                                     dmm, pixivcomic, bookwalker, mangalix, toonz, cubari, mangack, pornpics,
+                                                     dmm, pixivcomic, pixiv, bookwalker, mangalix, toonz, cubari, mangack, pornpics,
                                                      japanese_readers, ninth, murim_feed))
 
 

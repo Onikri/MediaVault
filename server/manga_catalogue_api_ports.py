@@ -19,7 +19,7 @@ YSK = 'www.ysk-comics.com'
 YSK_SEARCH = 'api.ysk-comics.com'
 ATSU = 'atsu.moe'
 MPC = 'mangaplus-creators.jp'
-BBATO = 'bato1.com'
+BBATO = 'bato1.co.uk'
 ATSU_ID = r'[A-Za-z0-9_-]{1,120}'
 INDEX = r'[1-9][0-9]{0,3}'
 ATSU_PUBLIC = ('hidden:!=true && isAdult:=false && '
@@ -127,9 +127,16 @@ class YSKComics(JsonSeries):
         query = self.catalogue_params(page, query, tag)
         more = False
         if query:
+            # Full names carry the release year; the site's search knows only the bare name.
+            query = re.sub(r'\s*\(\d{4}\)$', '', query)
             if len(query) < 3 or page != 1:
                 return [], False
             rows = self.json(http, query_url('https://' + YSK_SEARCH + '/api/v1/search-comics-home', name=query))
+            # The site's search misses its newest releases; the front list still names them.
+            best = self.json(http, self.ROOT + '/api/home/best-comics')
+            if isinstance(rows, list) and isinstance(best, list):
+                named = [row for row in best if isinstance(row, dict) and query.casefold() in str(row.get('full_name', '')).casefold()]
+                rows = [*named, *(row for row in rows if not any(row.get('slug') == other.get('slug') for other in named))]
         elif sort == 'updated':
             reply = self.json(http, query_url(self.ROOT + '/api/home/latest-comics', page=page))
             rows = items(reply, 'data_messages')
@@ -422,7 +429,8 @@ class MangaPlusCreators(JsonSeries):
 
 
 class Bbato(JsonSeries):
-    cards = Cards('.original.card-lg .unit:has(a.poster)', 'a.poster', '.info > a', 'a.poster img',
+    cards = Cards('.original.card-lg .unit:has(a.poster), article.mt-card', 'a.poster, a.mt-card-title',
+                  '.info > a, a.mt-card-title', 'a.poster img, a.mt-card-cover img',
                   next='.pagination a[rel=next]', image_attrs=('data-src',))
     meta = Meta('h1[itemprop=name]', '.poster img', '.description',
                 genres='.meta div:has(span:-soup-contains("Genres")) a',
@@ -430,7 +438,7 @@ class Bbato(JsonSeries):
 
     def __init__(self):
         super().__init__(('1678128543826757763', 'Bbato', 'en', 'https://' + BBATO, True),
-                         MANGA, rf'/read/{SLUG}/{SEGMENT}/?', legacy_hosts=('bbato.com', 'www.bbato.com'), interval=.35)
+                         MANGA, rf'/read/{SLUG}/{SEGMENT}/?', legacy_hosts=('bato1.com', 'bbato.com', 'www.bbato.com'), interval=.35)
 
     def title_for(self, url):
         slug = self.chapter_key(url)

@@ -63,6 +63,9 @@ class Yii:
             selected, target = split_reader_url(urljoin(base or self.ROOT, value))
             parts = urlsplit(target)
             if selected in (None, self.SOURCE_ID) and parts.netloc == self.host:
+                # ManhwaOnline's search results name a title only by its slug.
+                if parts.path.rstrip('/') == '/site/detail' and re.fullmatch(rf'slug={SEGMENT}', parts.query):
+                    target = f"{self.ROOT}/{self.section}/{parts.query.removeprefix('slug=')}/"
                 return public_url(target, resolve_dns=False)
         except (SourceError, ValueError):
             pass

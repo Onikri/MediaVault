@@ -126,7 +126,8 @@ class MangaMen(LinkedArchive):
 
 def flight_objects(raw):
     models = flight_models(flight_stream(raw))
-    return [node for model in models.values() for node in dictionaries(resolve_fields(model, models, [50000]))]
+    # Component rows point back at the page that holds them, so a full walk meets cycles.
+    return [node for model in models.values() for node in dictionaries(resolve_fields(model, models, [50000], cycles=True))]
 
 
 class SilentQuill(SeriesPort):

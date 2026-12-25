@@ -5,11 +5,14 @@ import json
 import re
 from urllib.parse import parse_qsl, urlsplit
 
+from bs4 import BeautifulSoup
+
 from manga_direct_catalogues import Browse, DirectCatalogue, Layout, SERIES, SLUG
 from manga_direct_payloads import JsonSeries, items, strings
 from manga_madara import SEGMENT, image_url, node_text
+from manga_ninth_routes import Route, register
 from manga_raw_adapters import RAW_API
-from manga_series_port import Archive, Cards, MAX_CHAPTERS, MAX_PAGES, Meta, number
+from manga_series_port import Archive, Cards, MAX_CHAPTERS, MAX_PAGES, Meta, number, picture
 from manga_vinetheme import dictionaries, flight_models, flight_stream, resolve_fields
 from manga_webcomics import param, query_url
 from source_parser import SourceAccessError, SourceError
@@ -121,6 +124,17 @@ class KaliScans(DirectCatalogue):
         return rows
 
 
+def _mangahub_reader(url, method, data, headers):
+    # Titles for adults open after the site's own age confirmation, a plain cookie.
+    if (url.netloc == 'mangahub.ru' and method == 'GET' and data is None and not url.query
+            and re.fullmatch(rf'/read/{ID}/?', url.path)):
+        return Route({'Accept': 'text/html,application/xhtml+xml,*/*;q=0.8', 'Cookie': 'confirm_age=1'})
+    return None
+
+
+register('mangahub-reader', _mangahub_reader)
+
+
 class Mangahub(DirectCatalogue):
     def __init__(self, identity):
         cards = Cards('div.item-grid', 'a.fw-medium', cover='img.item-grid-image',
@@ -128,7 +142,7 @@ class Mangahub(DirectCatalogue):
         self.archive = Archive('.detail-items .detail-item', 'div.align-items-center > a',
                                date='div.text-muted', date_pattern='%d.%m.%Y')
         super().__init__(identity, Layout(
-            rf'/title/{SLUG}/?', rf'/title/{SLUG}/(?:[^/?#]+/)*{SEGMENT}/?', cards,
+            rf'/title/{SLUG}/?', rf'/read/({ID})/?', cards,
             Meta('.detail-panel h1', 'img.cover-detail', '.markdown-style.text-expandable-content',
                  genres='.tags a[href*="genres-"]', tags='.tags a:not([href*="genres-"])',
                  author='.attr-name:-soup-contains("Автор", "Сценарист") + .attr-value a',
@@ -140,8 +154,26 @@ class Mangahub(DirectCatalogue):
             Browse('/explore/{tag}/sort-is-rating', (('page', '{page}'),)),
             title_path='/title/'))
 
-    def is_chapter(self, url):
-        return super().is_chapter(url) and not urlsplit(url).path.rstrip('/').endswith('/chapters')
+    def title_for(self, url):
+        slug = param(url, 'mv_title')
+        return self.ROOT + '/title/' + slug if re.fullmatch(SEGMENT, slug) else ''
+
+    def saved_chapter(self, row, root, title):
+        target = super().saved_chapter(row, root, title)
+        key = self.chapter_key(target)
+        return query_url(f'{self.ROOT}/read/{key}', mv_title=self.title_key(title)) if key and self.title_key(title) else ''
+
+    def saved_chapter_matches(self, target, title):
+        return self.is_chapter(target) and self.title_key(self.title_for(target)) == self.title_key(title)
+
+    def pages(self, http, url):
+        target = url.split('?', 1)[0]
+        self.origin.wait(getattr(http, 'deadline', None))
+        text, final, _ = http.document(target, action='n9:mangahub-reader')
+        if self.chapter_identity(final) != self.chapter_identity(target):
+            raise SourceError('Mangahub перенаправил на другую главу.')
+        doc = BeautifulSoup(text, 'html.parser')
+        return [picture(node, final, ('data-src',)) for node in doc.select(self.layout.reader)]
 
     def metadata(self, doc, url, spec):
         row = super().metadata(doc, url, spec)
@@ -153,9 +185,12 @@ class Mangahub(DirectCatalogue):
         translator = ', '.join(node_text(node) for node in doc.select('.attr-name:-soup-contains("Переводчик") + .attr-value a'))
         archive, url = self.document(http, final.rstrip('/') + '/chapters')
         rows, more = self.list_chapters(http, archive, url, self.archive)
+        slug = self.title_key(final)
+        chapters = {}
         for row in rows:
-            row['translator'] = translator
-        return rows, more
+            target = query_url(row['url'].split('?', 1)[0], mv_title=slug)
+            chapters[target] = self.chapter(target, row['title'], row['number'], row['publishedAt'], translator=translator)
+        return self.order(chapters), more
 
 
 class MangaRaw(JsonSeries):
