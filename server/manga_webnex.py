@@ -19,7 +19,7 @@ HOST = 'webnex.cc'
 TITLE = rf'/manga/({SEGMENT})/?'
 CHAPTER = rf'/read/({SEGMENT})/?'
 COOKIE = re.compile(r'"(wnx_(?:series|reader|read))=([a-zA-Z0-9._~%+/=:-]{1,1024})(?:;[^"]*)?"')
-IDENTITY = re.compile(rf'/api/(?:image|read|reader|chapters?|pages|chapter-pages)(?:/{SEGMENT}){{0,5}}/?')
+IDENTITY = re.compile(rf'/api/(?:image|read|reader|chapters?|pages|chapter-pages)(?:/{SEGMENT}){{0,5}}/?|/read/{SEGMENT}/pages')
 QUERY = {'id', 'page', 'token', 'key', 'chapterId', 'chapter', 'v', 'sig', 'expires', 'src', 'i', 'n', 'p'}
 
 

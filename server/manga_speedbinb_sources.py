@@ -208,7 +208,8 @@ class Cmoa(SpeedCatalogue):
         return self.card_rows(*self.document(http, url), spec)
 
     def title_document(self, http, url):
-        return super().title_document(http, query_url(url, page=1, order='down'))
+        doc, final = super().title_document(http, query_url(url, page=1, order='down'))
+        return doc, final.split('?')[0]
 
     def chapters(self, http, doc, final):
         rows = {}
@@ -244,11 +245,24 @@ class Kiraboshi(SpeedCatalogue):
                 genres='div.pt-5 a.button-gray', author='a[href*="/authors/"]')
 
     def __init__(self, identity):
-        title = rf'(/(?:pt/)?{SEGMENT}/{SEGMENT})/?'
+        title = rf'(/(?:pt/)?{SEGMENT}/(?:titles/)?{SEGMENT})/?'
         super().__init__(identity, title, rf'(/pt/{SEGMENT}/{SEGMENT})/{SEGMENT}/viewer/?', interval=.35)
 
+    def title_key(self, url):
+        # One title under its present address /LABEL/titles/NAME and the older /LABEL/NAME and /pt/LABEL/NAME.
+        parts = [part for part in super().title_key(url).split('/') if part]
+        return '/'.join((parts[-3 if parts[-2] == 'titles' else -2], parts[-1])) if len(parts) > 1 else ''
+
     def title_for(self, url):
-        return self.ROOT + (param(url, 'mv_title') or self.chapter_key(url))
+        label, name = self.chapter_key(url).split('/')[2:4]
+        return f'{self.ROOT}/{label}/titles/{name}'
+
+    def saved_title_url(self, url):
+        key = self.title_key(self.canonical(url))
+        return '{}/{}/titles/{}'.format(self.ROOT, *key.split('/')) if key else ''
+
+    def saved_chapter_matches(self, target, title):
+        return self.is_chapter(target) and self.title_key(self.title_for(target)) == self.title_key(title)
 
     def catalogue(self, http, page=1, *, query='', sort='popular', tag=''):
         query = self.catalogue_params(page, query, tag)
@@ -280,7 +294,7 @@ class Kiraboshi(SpeedCatalogue):
 
     def chapters(self, http, doc, final):
         rows = {}
-        for node in doc.select('.episodes-container .episode-item:not(:-soup-contains("未公開話")) a[href], .header-side a.episode-read[href]'):
+        for node in doc.select('a.episode-read[href*="/viewer"], .episodes-container .episode-item:not(:-soup-contains("未公開話")) a[href], .header-side a.episode-read[href]'):
             target = self.site_link(node['href'], final)
             if not self.is_chapter(target):
                 continue
@@ -433,6 +447,13 @@ class Yomonga(SpeedCatalogue):
     def is_title(self, url):
         return super().is_title(url) and not param(url, 'cid')
 
+    def title_document(self, http, url):
+        # The title page itself opens the first episode, with the episode list below it.
+        doc, final = self.document(http, url)
+        if self.title_key(final) != self.title_key(url):
+            raise SourceError('Источник перенаправил на другой тайтл.')
+        return doc, final.split('?')[0]
+
     def is_chapter(self, url):
         return super().is_chapter(url) and bool(CID.fullmatch(param(url, 'cid')))
 
@@ -452,7 +473,11 @@ class Yomonga(SpeedCatalogue):
         elif re.fullmatch(r'(?:tag_id|category_id):[0-9]{1,12}', tag):
             field, key = tag.split(':')
             args[field] = key
-        return self.card_rows(*self.document(http, query_url(self.ROOT + '/titles/', **args)), self.cards)
+        doc, final = self.document(http, query_url(self.ROOT + '/titles/', **args))
+        for link in doc.select('div.book-box4 > a[href]'):
+            # The cover opens the first episode of the title.
+            link['href'] = link['href'].split('?')[0]
+        return self.card_rows(doc, final, self.cards)
 
     def vocabulary(self, http):
         doc, _ = self.document(http, self.ROOT + '/titles/')
@@ -464,12 +489,20 @@ class Yomonga(SpeedCatalogue):
             link = node.select_one('a.button-type1[href]')
             cid = param(link['href'], 'cid') if link else ''
             if CID.fullmatch(cid):
-                target = query_url(final.split('?')[0], episode=cid, cid=cid)
+                target = query_url(final.split('?')[0], episode=param(link['href'], 'episode') or cid, cid=cid)
                 rows[target] = self.chapter(target, node_text(node.select_one('.episode-name')), number(node['data-episode_no']))
         return self.order(rows), False
 
     def pages(self, http, url):
-        return chapter_pages(http, self.ROOT + '/binb/sws/apis/bibGetCntntInfo.php', param(url, 'cid'), url)
+        # The files open only after the chapter's own page, which needs the real episode number.
+        cid = param(url, 'cid')
+        doc, final = self.document(http, url)
+        if param(final, 'cid') != cid:
+            link = next((a['href'] for a in doc.select('a.button-type1[href]') if param(a['href'], 'cid') == cid), '')
+            doc, final = self.document(http, self.site_link(link.split('#')[0], final)) if link else (doc, final)
+        if param(final, 'cid') != cid or self.title_key(final) != self.title_key(url):
+            raise SourceAccessError('Yomonga не открыл эту главу для чтения.')
+        return chapter_pages(http, self.ROOT + '/binb/sws/apis/bibGetCntntInfo.php', cid, final)
 
 
 class Yanmaga(SpeedCatalogue):

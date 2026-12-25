@@ -60,6 +60,40 @@ class LinkedArchive(JsonSeries):
         return page, actual
 
 
+class MangaBolt(LinkedArchive):
+    cards = Cards('article.series-card', 'h3 a[href]', cover='.cover-link img', next='.pagination a[rel=next]')
+    meta = Meta('section.series-overview h1', 'section.series-overview .series-cover img', 'section.series-overview .series-description',
+                genres='section.series-overview .genre-list a', status='.series-facts dt:-soup-contains("Status") + dd')
+
+    def __init__(self, identity):
+        super().__init__(identity, rf'/series/{SEGMENT}/{SLUG}/?', rf'/chapters/({SEGMENT})/?', interval=.35)
+
+    def catalogue(self, http, page=1, *, query='', sort='popular', tag=''):
+        query = self.catalogue_params(page, query, tag)
+        args = {'q': query} if query else {'sort': 'updated'} if sort == 'updated' else {}
+        if tag:
+            args['genre[]'] = tag[:80]
+        return self.card_rows(*self.document(http, query_url(self.ROOT + '/search', **args, page=page)), self.cards)
+
+    def series(self, http, url):
+        doc, final = self.title_document(http, query_url(url, chapters='all'))
+        title = self.ROOT + urlsplit(final).path
+        chapters = {}
+        for anchor in doc.select('ol[data-full-chapters] li[data-chapter-entry] > a[href]'):
+            target = self.site_link(anchor['href'], final)
+            if not self.CHAPTER_PATH.fullmatch(urlsplit(target).path):
+                continue
+            target = query_url(target, mv_title=urlsplit(final).path)
+            time = anchor.select_one('time[datetime]')
+            chapters[target] = self.chapter(target, node_text(anchor.select_one('.chapter-row-copy')),
+                                            date=time['datetime'][:10] if time else '')
+        return self.metadata(doc, title, self.meta), self.order(chapters)
+
+    def pages(self, http, url):
+        doc, final = self.chapter_document(http, url)
+        return [picture(node, final) for node in doc.select('[data-reader-stage] [data-page-slot] img')]
+
+
 class TodayManga(LinkedArchive):
     def __init__(self, identity):
         super().__init__(identity, rf'/book/{SLUG}/?', PAGE_PATH, interval=.35)

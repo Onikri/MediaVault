@@ -48,10 +48,10 @@ PROFILES = (
     (('7909401032149692930', 'Borat Scans', 'https://boratscans.com', False), {'chapter_mode': 'manga'}),
     (('5944672760629857205', 'Bun Manga', 'https://bunmanga.com', False), {}),
     (('3890119680043332770', 'Cucumber Manga', 'https://cucumbermanga.com', True), {'chapter_mode': 'manga'}),
-    (('7432245132662185058', 'Decadence Scans', 'https://reader.decadencescans.com', True), {'chapter_mode': 'manga'}),
+    (('7432245132662185058', 'Decadence Scans', 'https://reader.decadencescans.com', True), {'chapter_mode': 'manga', 'chapter_volumes': True}),
     (('5861653560535486832', 'Ero18x', 'https://ero18x.com', True), {'html': True, 'chapter_mode': 'manga', 'listing': '/'}),
     (('5246625723235112128', 'GakaMangas', 'https://gakamangas.com', False), {'chapter_mode': 'manga', 'manga_only': False}),
-    (('4598626990187882152', 'GalaxyDegenScans', 'https://gdscans.com', True), {'chapter_mode': 'manga'}),
+    (('4598626990187882152', 'GalaxyDegenScans', 'https://gdscans.com', True), {'chapter_mode': 'manga', 'chapter_volumes': True}),
     (('8561426018751869351', 'Hentai1.io', 'https://hentai1.io', True), {'html': True}),
     # Sites that moved their title section (Nov 2026); the extension does not check the path.
     (('7329798563365402763', 'HM2D', 'https://doujindistrict.com', True), {'chapter_mode': 'manga', 'section': 'read'}),
@@ -83,7 +83,7 @@ PROFILES = (
     (('4403086215261921832', 'Orchisasia', 'https://www.orchisasia.org', True), {'section': 'comic'}),
     (('3740623306758763677', 'Paritehaber', 'https://www.paritehaber.com', True), {}),
     (('2311025425739352818', 'Pornhwaz', 'https://www.pornhwaz.com', True), {'section': 'webtoon'}),
-    (('5756634909776784131', 'Sleepy Translations', 'https://sleepytranslations.com', False), {'chapter_mode': 'manga'}),
+    (('5756634909776784131', 'Sleepy Translations', 'https://sleepytranslations.com', False), {'section': 'series', 'chapter_mode': 'manga'}),
     (('6421630287504544593', 'TopManhua.net', 'https://topmanhua.net', True), {'chapter_mode': 'manga'}),
     (('6032516943051342273', 'TritiniaScans', 'https://tritinia.org', False), {'chapter_mode': 'manga'}),
     (('58992897252080929', 'KokoMangas', 'https://kokomangas.com', True), {'chapter_mode': 'manga'}),
@@ -137,7 +137,7 @@ PROFILES = (
             'cover': '.asura-poster-img, .summary_image img',
             'description': '.asura-synopsis-content, .description-summary .summary__content',
             'genres': '.asura-genre-tag, .genres-content a', 'status': '.asura-badge-status',
-            'chapters': 'li.wp-manga-chapter:not(.premium)',
+            'chapters': 'li.wp-manga-chapter:not(.premium)', 'page_images': '.asura-stream-images img.asura-webtoon-slice',
         },
     }),
     (('6573506892686767219', 'DragonTea', 'https://dragontea.ink', False), {
@@ -166,7 +166,7 @@ PROFILES = (
     (('3663840686576348637', 'ManhwaNex', 'https://manhwanex.com', False), {'chapter_mode': 'manga'}),
     (('4870917758913494428', 'S2Manga', 'https://s2read.com', True), {}),
     (('5404499323728358840', 'Toonizy', 'https://toonizy.com', True), {
-        'section': 'webtoon', 'chapter_mode': 'manga', 'date_format': '%b %d, %y',
+        'section': 'webtoon', 'chapter_mode': 'manga', 'date_format': '%b %d, %y', 'chapter_volumes': True,
         'selectors': {'title': '.post-content h3'},
     }),
     (('368848319592333339', 'Top Manhua', 'https://mangatop.org', True), {

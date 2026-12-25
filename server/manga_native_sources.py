@@ -4,6 +4,7 @@ from contextlib import closing
 import json
 import os
 from pathlib import Path
+import re
 import sqlite3
 import time
 from urllib.parse import urljoin, urlsplit
@@ -94,6 +95,29 @@ def page_headers(url):
     return headers(url) if headers else {'Referer': url}
 
 
+PHRASE_BREAK = re.compile(r"""[^\w\s]+|_+""")
+
+
+def plain_phrase(query):
+    """The longest part of a title between punctuation marks, or '' when it has none.
+
+    Many sites return nothing for a full title with a colon, quote or dash,
+    but find the same title by the words before or after the mark."""
+    parts = [' '.join(part.split()) for part in PHRASE_BREAK.split(query)]
+    longest = max(parts, key=len)
+    return longest if len(longest) >= 3 and longest != ' '.join(query.split()) else ''
+
+
+def search_rows(adapter, http, query, wanted):
+    """Rows of the source's own search that satisfy ``wanted``."""
+    rows, _ = adapter.catalogue(http, query=query)
+    found = [row for row in rows if wanted(row)]
+    if not found and (phrase := plain_phrase(query)):
+        rows, _ = adapter.catalogue(http, query=phrase)
+        found = [row for row in rows if wanted(row)]
+    return found
+
+
 def search(adapter, source, query):
     from manga_discovery import query_matches
     from title_identity import match_title
@@ -105,17 +129,12 @@ def search(adapter, source, query):
                       source=getattr(adapter, 'SOURCE_ID', None), operation='search')
     try:
         for term in source.get('_queries', [query]):
-            rows, _ = adapter.catalogue(http, query=term)
-            found = []
-            for row in rows:
-                if selected:
-                    if not match_title(selected, row)[0]:
-                        continue
-                    row['aliases'] = list(dict.fromkeys([*row['aliases'], selected['title']]))
-                elif not query_matches(term, row['aliases']):
-                    continue
-                found.append(row)
+            found = search_rows(adapter, http, term, lambda row: (
+                match_title(selected, row)[0] if selected else query_matches(term, row['aliases'])))
             if found:
+                if selected:
+                    for row in found:
+                        row['aliases'] = list(dict.fromkeys([*row['aliases'], selected['title']]))
                 return found
         return []
     finally:

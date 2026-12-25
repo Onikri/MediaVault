@@ -380,7 +380,7 @@ class EroMuse(DirectCatalogue):
 
 class PizzaReader(JsonSeries):
     def __init__(self, identity):
-        super().__init__(identity, rf'/comics/{SLUG}/?', rf'/read/{SLUG}/{SEGMENT}/{SEGMENT}/?', interval=.35)
+        super().__init__(identity, rf'/comics/{SLUG}/?', rf'/read/{SLUG}(?:/{SEGMENT}){{2,8}}/?', interval=.35)
 
     def title_for(self, url):
         return self.ROOT + '/comics/' + self.chapter_key(url)
@@ -444,7 +444,7 @@ class PizzaReader(JsonSeries):
 
 def public_api(host, path, query):
     if host == 'hni-scantrad.net':
-        return not query and bool(re.fullmatch(rf'/api/(?:comics(?:/{SEGMENT})?|search/{SEGMENT}|read/{SEGMENT}/{SEGMENT}/{SEGMENT})/?', path))
+        return not query and bool(re.fullmatch(rf'/api/(?:comics(?:/{SEGMENT})?|search/{SEGMENT}|read/{SEGMENT}(?:/{SEGMENT}){{2,8}})/?', path))
     if host == 'manhuascans.org':
         args = parse_qs(query)
         if path == '/manga/get':

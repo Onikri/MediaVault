@@ -86,14 +86,16 @@ def dictionaries(value):
             stack.extend(reversed(item))
 
 
-def resolve_fields(value, models, remaining, parents=frozenset(), depth=0):
+def resolve_fields(value, models, remaining, parents=frozenset(), depth=0, cycles=False):
+    """Replace Flight references by their data; `cycles` leaves a reference to an enclosing row as it is."""
     remaining[0] -= 1
-    if depth > 48 or remaining[0] < 0:
+    # Component trees nest far deeper than the data rows a single field points at.
+    if depth > (200 if cycles else 48) or remaining[0] < 0:
         raise SourceError('Данные VineTheme превышают лимит разбора.')
     if isinstance(value, list):
-        return [resolve_fields(child, models, remaining, parents, depth + 1) for child in value]
+        return [resolve_fields(child, models, remaining, parents, depth + 1, cycles) for child in value]
     if isinstance(value, dict):
-        return {key: resolve_fields(child, models, remaining, parents, depth + 1) for key, child in value.items()}
+        return {key: resolve_fields(child, models, remaining, parents, depth + 1, cycles) for key, child in value.items()}
     if not isinstance(value, str):
         return value
     if value.startswith('$$'):
@@ -107,20 +109,22 @@ def resolve_fields(value, models, remaining, parents=frozenset(), depth=0):
         return value
     identity = match[1].lower()
     if identity in parents:
+        if cycles:
+            return value
         raise SourceError('VineTheme вернул циклические ссылки в данных.')
     lineage = parents | {identity}
     item = models[identity]
     if match[2]:
         for part in match[2].split(':'):
             if isinstance(item, str):
-                item = resolve_fields(item, models, remaining, lineage, depth + 1)
+                item = resolve_fields(item, models, remaining, lineage, depth + 1, cycles)
             if isinstance(item, list) and part.isdecimal() and len(part) < 8 and int(part) < len(item):
                 item = item[int(part)]
             elif isinstance(item, dict) and part in item:
                 item = item[part]
             else:
                 return value
-    item = resolve_fields(item, models, remaining, lineage, depth + 1)
+    item = resolve_fields(item, models, remaining, lineage, depth + 1, cycles)
     if value.startswith('$Q') and isinstance(item, list):
         return {pair[0]: pair[1] for pair in item
                 if isinstance(pair, list) and len(pair) == 2 and isinstance(pair[0], str)}

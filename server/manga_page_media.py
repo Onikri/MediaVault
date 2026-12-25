@@ -177,7 +177,7 @@ def fetch_page(http, reference, headers):
         from manga_toon11 import ToonMirrorPage
         from manga_viz import VizPage
         from manga_reimanga import PackedWebp
-        from manga_speedbinb import compose, grant, ptimg
+        from manga_speedbinb import compose, grant, grant_cookies, ptimg
         from manga_webnex import WebnexPage
 
         url, referer, layout = grant(target)
@@ -216,6 +216,8 @@ def fetch_page(http, reference, headers):
         if hasattr(layout, 'decode'):
             response, _ = http._open(url, headers=headers)
             return validated_image(layout.decode(read_image(http, response)))
+        for name, value, domain, path in grant_cookies(target):
+            http.session.cookies.set(name, value, domain=domain, path=path, secure=True)
         if layout == 'ptimg':
             url, layout = ptimg(http, url, referer)
         response, _ = http._open(url, headers=headers, action='speedbinb-image')

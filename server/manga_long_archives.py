@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 from manga_direct_payloads import JsonSeries
 from manga_madara import SEGMENT, image_url, node_text, release_date
 from manga_series_port import MAX_PAGES, picture
-from manga_webcomics import Archive, Profile, Reader, Webcomic, Work, param
+from manga_webcomics import Archive, Profile, Reader, Webcomic, Work, param, query_url
 from source_parser import SourceError
 
 
@@ -19,17 +19,25 @@ def schlock_books(adapter, http):
     for block in doc.select('div.archive-book:has(h4 > a[href])'):
         link = block.select_one('h4 > a[href]')
         value = adapter.site_link(link['href'], final)
+        if adapter.is_chapter(value):
+            # A book has no page of its own: its heading opens the first strip.
+            value = query_url(adapter.ROOT + '/archives/', mv_book=adapter.chapter_key(value))
         if adapter.is_title(value):
             yield value, block, link
 
 
 class Schlock(JsonSeries):
     def __init__(self, identity):
-        super().__init__(identity, rf'(/archives/{SEGMENT}|/book/{SEGMENT}|/{SEGMENT})/?',
+        super().__init__(identity, rf'(/archives|/archives/{SEGMENT}|/book/{SEGMENT}|/{SEGMENT})/?',
                          rf'/({STRIP_DATE})/?', interval=.35)
 
     def is_title(self, url):
+        if urlsplit(url).path.rstrip('/') == '/archives':
+            return bool(re.fullmatch(STRIP_DATE, param(url, 'mv_book')))
         return super().is_title(url) and not self.is_chapter(url)
+
+    def title_key(self, url):
+        return param(url, 'mv_book') or super().title_key(url)
 
     def catalogue(self, http, page=1, *, query='', sort='popular', tag=''):
         query = self.catalogue_params(page, query, tag).casefold()
@@ -125,7 +133,7 @@ def darth_catalogue(source, http, page, query, sort, tag):
     archive = source.ROOT + '/archive.html'
     doc, final = source.document(http, archive)
     result, name = [], source.NAME
-    for node in doc.select('div.text > table.text > tbody > tr'):
+    for node in doc.select('table.text tr'):
         heading = node.select_one('th')
         if heading:
             name = source.NAME + ' ' + node_text(heading)
@@ -143,7 +151,7 @@ def darth_catalogue(source, http, page, query, sort, tag):
 def darth_archive(source, http, work, url):
     doc, final = source.document(http, url)
     result = []
-    for row in doc.select('div.text > table.text > tbody > tr'):
+    for row in doc.select('table.text tr'):
         cells = row.find_all('td', recursive=False)
         if not cells or any(cell.has_attr('colspan') for cell in cells):
             continue

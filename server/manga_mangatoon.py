@@ -2,7 +2,7 @@
 
 import json
 import re
-from urllib.parse import parse_qs, urlencode, urljoin, urlsplit, urlunsplit
+from urllib.parse import parse_qs, quote, urlencode, urljoin, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
 
@@ -72,6 +72,10 @@ class MangaToon:
             path = url.path
             if url.netloc == MIRRORS.get(self.LANGUAGE) and not path.startswith('/' + self.locale + '/'):
                 path = '/' + self.locale + path
+            # A mirror names pages /ID-NAME and /ID-NAME/CHAPTER.
+            if named := re.fullmatch(rf'/{self.locale}/({ID})-[^/]+(?:/({ID}))?/?', path):
+                path = f'/{self.locale}/watch/{named[1]}/{named[2]}' if named[2] else f'/{self.locale}/detail/{named[1]}'
+            path = quote(path, safe="/%~!$&'()*+,;=:@")
             if path == '/' or path.startswith('/' + self.locale + '/'):
                 return public_url(urlunsplit(url._replace(netloc=HOST, path=path)), resolve_dns=False)
         except (ValueError, SourceError):

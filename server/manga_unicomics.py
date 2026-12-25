@@ -11,8 +11,8 @@ from manga_webcomics import param, query_url
 from source_parser import SourceError, public_url
 
 ROOT = 'https://unicomics.ru'
-TITLE = rf'/comics/(?:series|online|issues)/({SEGMENT})/?'
-READER = rf'/comics/(?:read|reader|online|issues)/({SEGMENT}(?:/{SEGMENT}){{0,4}})/?'
+TITLE = rf'/comics/(?:series|online|issues?)/({SEGMENT})/?'
+READER = rf'/comics/(?:read|reader|online|issues?)/({SEGMENT}(?:/{SEGMENT}){{0,4}})/?'
 PAGINATOR = re.compile(r"""new Paginator\(['"].*?['"],\s*(\d+),\s*\d+,\s*\d+,\s*['"](.*?)['"]\)""")
 IMAGE = 'img.image_online, img#b_image, img#image'
 MARK = 'mv_unicomics_page'
@@ -52,7 +52,7 @@ class UniComics(SeriesPort):
     def title_for(self, url):
         title = param(url, 'mv_unicomics_parent')
         kind = param(url, 'mv_unicomics_kind')
-        return ROOT + f'/comics/{kind}/{title}' if kind in {'series', 'online', 'issues'} and re.fullmatch(SEGMENT, title) else ''
+        return ROOT + f'/comics/{kind}/{title}' if kind in {'series', 'online', 'issue', 'issues'} and re.fullmatch(SEGMENT, title) else ''
 
     def saved_chapter_matches(self, target, title):
         return bool(self.is_chapter(target) and (self.title_key(self.title_for(target)) == self.title_key(title)
@@ -122,7 +122,8 @@ class UniComics(SeriesPort):
         origin = urlsplit(url)
         params = dict((k, v) for k, v in parse_qsl(origin.query)
                       if not k.startswith('mv_unicomics_'))
-        target = query_url(url.split('?', 1)[0], **params)
+        # An issue card describes the comic; its pages live under /online/.
+        target = query_url(re.sub(r'/comics/issues?/', '/comics/online/', url.split('?', 1)[0]), **params)
         doc, final = self.document(http, deferred(target))
         routes = [self.site_link(n['value'], final) for n in doc.select('select.mobilePageSelector option[value]')]
         if not routes and (match := PAGINATOR.search(str(doc))):

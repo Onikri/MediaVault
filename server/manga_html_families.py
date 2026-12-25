@@ -147,7 +147,7 @@ class MangaReader(SeriesPort):
     def __init__(self, identity, *, legacy_hosts=(), title_section=None):
         self.title_section = title_section or ('raw-manga' if identity[2] == 'ja' else 'manga')
         title_paths = 'manga|raw-manga|read' if self.title_section == 'read' else 'manga|raw-manga'
-        super().__init__(identity, rf'/(?:{title_paths})/({SEGMENT})/?', rf'/read/({SEGMENT})(?:/{SEGMENT})+/?',
+        super().__init__(identity, rf'/(?:{title_paths})/({SEGMENT})/?', rf'/(?:read|manga)/({SEGMENT})(?:/{SEGMENT})+/?',
                          hosts=legacy_hosts, legacy_hosts=legacy_hosts, interval=.5)
         self.japanese = self.LANGUAGE == 'ja'
 
@@ -216,13 +216,30 @@ class FMReader(SeriesPort):
     controller = '/app/manga/controllers/'
 
     def __init__(self, identity):
-        super().__init__(identity, rf'/((?:manga|raw)-{SEGMENT}\.html|manga/{SEGMENT}(?:/\d+)?)/?',
-                         rf'/((?:manga-|raw-)?{SEGMENT})(?:/{SEGMENT})+(?:\.html)?/?|/((?:chapter|read)-{SEGMENT}\.html)/?',
+        # WeLoveManga hides both kinds of page behind codes: /m/CODE and /c/CODE.
+        super().__init__(identity, rf'/((?:manga|raw)-{SEGMENT}\.html|manga-\d+|manga/{SEGMENT}(?:/\d+)?|m/{SEGMENT})/?',
+                         rf'/((?:manga-|raw-)?{SEGMENT})(?:/{SEGMENT})+(?:\.html)?/?|/((?:chapter|read|unir|wlmr)-{SEGMENT}\.html)/?',
                          interval=.5)
         self.variant = urlsplit(self.ROOT).hostname
 
     def is_chapter(self, url):
         return not self.is_title(url) and super().is_chapter(url)
+
+    def title_document(self, http, url):
+        if self.variant != 'weloma.net':
+            return super().title_document(http, url)
+        # An address saved before the codes appeared redirects to the coded one.
+        doc, final = self.document(http, url)
+        if not self.is_title(final):
+            raise SourceError('Источник перенаправил на другой тайтл.')
+        return doc, final
+
+    def chapter_identity(self, url):
+        # Love4u's chapter list gives /wlmr-NAME.html, which redirects to /manga-ID/NAME.CODE.html.
+        path = super().chapter_identity(url)
+        if self.variant != 'love4u.net':
+            return path
+        return re.sub(r'(?:\.\d+)?\.html$', '', path.rsplit('/', 1)[-1]).removeprefix('wlmr-')
 
     def chapter_key(self, url):
         match = self.CHAPTER_PATH.fullmatch(urlsplit(url).path)
@@ -243,13 +260,14 @@ class FMReader(SeriesPort):
         return self.card_rows(*self.document(http, query_url(self.ROOT + '/manga-list.html', **args)), cards)
 
     def metadata(self, doc, url, spec):
+        # The heading is empty until the page's script decodes it.
+        title = doc.select_one('h1.manga-main-title[data-enc], .manga-info h1[data-enc], .manga-info h3[data-enc]')
+        if title:
+            try:
+                title.string = base64.b64decode(title['data-enc'], validate=True).decode()
+            except (ValueError, UnicodeError):
+                pass
         if self.variant == 'nihonkuni.com':
-            title = doc.select_one('h1.manga-main-title[data-enc]')
-            if title:
-                try:
-                    title.string = base64.b64decode(title['data-enc'], validate=True).decode()
-                except (ValueError, UnicodeError):
-                    pass
             spec = Meta('h1.manga-main-title', '.manga-cover img, .manga-cover', '.description-text-content, .info-field-value')
         return super().metadata(doc, url, spec)
 
@@ -301,7 +319,7 @@ class FMReader(SeriesPort):
 
 
 class Liliana(SeriesPort):
-    cards = Cards('div#main div.grid > div', 'a[href*="/manga/"]', title='h3, h2, .title',
+    cards = Cards('div#main div.grid > div, div.grid.gtc-f141a > div', 'a[href*="/manga/"]', title='h3, h2, .title, .text-center a',
                   next='.blog-pager > span.pagecurrent + span')
     meta = Meta('.a2 header h1', '.a1 > figure img', '#syn-target', genres='.a2 div > a[rel=tag].label',
                 author='div.y6x11p i.fas.fa-user + span.dt', status='div.y6x11p i.fas.fa-rss + span.dt')
@@ -424,7 +442,7 @@ SOURCES = (
     MangaReader(('855054225815309342', 'MangaNow', 'en', 'https://manganow.to', True)),
     MangaReader(('6141590427749684419', 'Jmanga', 'ja', 'https://jmanga.party', True),
                 legacy_hosts=('jmanga.cloud', 'jmanga.cool'), title_section='read'),
-    MangaReader(('7370546749583817262', 'Raw Otaku', 'ja', 'https://rawotaku.com', True)),
+    MangaReader(('7370546749583817262', 'Raw Otaku', 'ja', 'https://rawotaku.com', True), title_section='read'),
     FMReader(('3811800324362294701', 'NihonKuni', 'ja', 'https://nihonkuni.com', True)),
     FMReader(('7788489411010171607', 'RawINU', 'ja', 'https://rawinu.com', True)),
     FMReader(('7595224096258102519', 'WeLoveManga', 'ja', 'https://weloma.net', True)),

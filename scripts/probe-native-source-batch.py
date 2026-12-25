@@ -10,7 +10,9 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from threading import Lock
 import time
+from traceback import extract_tb
 from urllib.parse import urlsplit
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -40,10 +42,18 @@ def probe_archive():
     return payload.getvalue()
 
 
-def audit(adapter, check_search, check_chapters, check_pages=False):
-    from source_parser import PublicHttp, SourceAccessError, SourceError, SourceRateLimitError, SourceTemporaryError
+# A title may have no hosted chapters, sell its first one or carry a name the
+# site's own search cannot find. Such a result says nothing about the source,
+# so the probe opens a few more titles before it reports the failure.
+SAMPLES = 4
+CHAPTERS = 3
+SAMPLE_BUDGET = 70
+SAMPLE_FAILURES = frozenset({'empty', 'paid_only', 'search_mismatch', 'source_error', 'restricted', 'identity_mismatch'})
+STEPS = ('catalogue', 'search', 'chapters', 'pages')
 
-    phase = 'catalogue'
+
+def audit(adapter, check_search, check_chapters, check_pages=False):
+    from source_parser import PublicHttp
     # Requests run in the source's transport scope, so its declared routes
     # (Japan exit, browser-challenge solver) apply exactly as in the reader.
     from source_transport import solver_budget
@@ -51,100 +61,182 @@ def audit(adapter, check_search, check_chapters, check_pages=False):
     extra = solver_budget(adapter.SOURCE_ID, 0)  # a browser-challenge solve, when declared
     http = PublicHttp(timeout=(3, 6), deadline=time.monotonic() + 12 + extra, source=adapter.SOURCE_ID,
                       operation='catalogue')
-    result = {}
+    result = {'phase': 'catalogue'}
     try:
-        rows, more = adapter.catalogue(http)
-        result.update(rows=len(rows), more=bool(more))
-        if not rows:
-            return {**result, 'status': 'empty', 'phase': phase}
-        for row in rows:
-            target = adapter.site_link(row.get('url'))
-            if (str(row.get('sourceId')) != adapter.SOURCE_ID or not row.get('title') or not target
-                    or not matches_route(adapter, target, 'title')):
-                return {**result, 'status': 'identity_mismatch', 'phase': phase}
-        result['catalogue'] = True
-        sample = next((row for row in rows if 2 <= len(row['title']) <= 100), rows[0])
-        if check_search:
-            phase = 'search'
-            http.operation = 'search'
-            http.deadline = time.monotonic() + 12 + extra
-            found, _ = adapter.catalogue(http, query=sample['title'])
-            result['search'] = any(row.get('id') == sample['id'] for row in found)
-        if check_chapters:
-            phase = 'chapters'
-            http.operation = 'chapters'
-            http.deadline = time.monotonic() + 12 + extra
-            detail = adapter.inspect(sample['url'], http)
-            episodes = detail.get('episodes', [])
-            result['chapter_count'] = len(episodes)
-            result['chapters_truncated'] = bool(detail.get('truncated'))
-            if detail.get('pages') or str(detail.get('sourceId')) != adapter.SOURCE_ID or detail.get('id') != sample['id']:
-                return {**result, 'status': 'identity_mismatch', 'phase': phase}
-            if not episodes:
-                return {**result, 'status': 'empty', 'phase': phase}
-            for entry in episodes:
-                url = adapter.site_link(entry.get('url'))
-                if not url or not matches_route(adapter, url, 'chapter'):
-                    return {**result, 'status': 'identity_mismatch', 'phase': phase}
-            result['chapters'] = True
-            result['locked_chapters'] = sum(1 for entry in episodes if entry.get('locked'))
-            if check_pages:
-                phase = 'pages'
-                # Paid chapters stay listed; the reader check uses the first open one.
-                opened = next((entry for entry in episodes if not entry.get('locked')), None)
-                if opened is None:
-                    return {**result, 'status': 'paid_only', 'phase': phase}
-                http.operation = 'pages'
-                http.deadline = time.monotonic() + 20 + extra
-                chapter = adapter.inspect(opened['url'], http)
-                http.operation = 'images'
-                pages = chapter.get('pages') or []
-                result['page_count'] = len(pages)
-                if not pages:
-                    return {**result, 'status': 'empty', 'phase': phase}
-                # Fetch the first image exactly as the reader and CBZ export do.
-                from manga_download import image_extension
-                from manga_page_media import fetch_page, page_reference
-                from suwayomi_bridge import page_image, parse_reference
-
-                first = pages[0]
-                target = chapter.get('url') or opened['url']
-                custom = getattr(adapter, 'page_headers', None)
-                headers = custom(target) if custom else {'Referer': target}
-                if parse_reference(first):
-                    raw = page_image(first)[0]
-                elif reference := page_reference(first):
-                    raw = fetch_page(http, reference, headers)[0]
-                else:
-                    response, _ = http._open(first, headers=headers)
-                    try:
-                        raw = bytearray()
-                        for block in response.iter_content(65536):
-                            raw.extend(block)
-                            if len(raw) > 30 * 1024 * 1024:
-                                break
-                    finally:
-                        response.close()
-                if not image_extension(bytes(raw[:32])):
-                    return {**result, 'status': 'not_image', 'phase': phase}
-                result['image_bytes'] = len(raw)
-                result['pages'] = True
-        if check_search and not result['search']:
-            return {**result, 'status': 'search_mismatch', 'phase': 'search'}
-        return {**result, 'status': 'passed', 'phase': phase}
-    except SourceRateLimitError as error:
-        return {**result, 'status': 'rate_limited', 'phase': phase, 'retry_after_seconds': error.retry_after}
-    except SourceAccessError:
-        return {**result, 'status': 'restricted', 'phase': phase}
-    except SourceTemporaryError:
-        return {**result, 'status': 'temporary_error', 'phase': phase}
-    except SourceError as error:
-        status = re.search(r'HTTP (\d{3})', str(error))
-        return {**result, 'status': 'source_error', 'phase': phase, 'http': int(status[1]) if status else None}
-    except Exception as error:
-        return {**result, 'status': 'adapter_error', 'phase': phase, 'error_type': type(error).__name__}
+        rows = guarded(result, lambda: read_catalogue(adapter, http, result))
+        if rows is None:
+            return result
+        usable = [row for row in rows if 2 <= len(row['title']) <= 100] or rows
+        picks = list(dict.fromkeys([0, len(usable) // 2, 1, len(usable) - 1]))[:SAMPLES]
+        best, trail, end = None, [], time.monotonic() + SAMPLE_BUDGET + extra
+        samples = [usable[i] for i in picks if i < len(usable)]
+        for tried, sample in enumerate(samples, 1):
+            if tried == 3 and (best['status'] == 'restricted' or (best['status'], best['phase']) == ('empty', 'chapters')):
+                # Licensed hits are often the only closed or emptied titles of a site.
+                samples[2:] = recent_titles(adapter, http, extra) or samples[2:]
+                sample = samples[2]
+            attempt = {**result, 'samples': tried}
+            guarded(attempt, lambda: read_title(adapter, http, sample, attempt, extra,
+                                                check_search, check_chapters, check_pages))
+            trail.append([sample['url'], attempt['phase'], attempt['status'], attempt.get('detail', '')[:80]])
+            if best is None or progress(attempt) > progress(best):
+                best = attempt
+            if (attempt['status'] not in SAMPLE_FAILURES or attempt.get('reason') in {'challenge', 'region_blocked'}
+                    or time.monotonic() > end):
+                break
+        return best if best['status'] == 'passed' or len(trail) == 1 else {**best, 'trail': trail}
     finally:
         http.close()
+
+
+def recent_titles(adapter, http, extra):
+    http.operation, http.deadline = 'catalogue', time.monotonic() + 12 + extra
+    found = {}
+    guarded(found, lambda: found.update(rows=adapter.catalogue(http, sort='updated')[0]))
+    rows = found.get('rows') or []
+    return [rows[i] for i in dict.fromkeys((len(rows) // 3, len(rows) - 1)) if i < len(rows)]
+
+
+def progress(result):
+    return result['status'] == 'passed', *(bool(result.get(step)) for step in reversed(STEPS))
+
+
+def guarded(result, read):
+    from source_parser import SourceAccessError, SourceError, SourceRateLimitError, SourceTemporaryError
+
+    try:
+        return read()
+    except SourceRateLimitError as error:
+        result.update(status='rate_limited', retry_after_seconds=error.retry_after)
+    except SourceAccessError as error:
+        result.update(status='restricted', **reason(error))
+    except SourceTemporaryError as error:
+        result.update(status='temporary_error', **reason(error))
+    except SourceError as error:
+        status = re.search(r'HTTP (\d{3})', str(error))
+        result.update(status='source_error', http=int(status[1]) if status else None, **reason(error))
+    except Exception as error:
+        result.update(status='adapter_error', error_type=type(error).__name__, where=raised_at(error), **reason(error))
+    return None
+
+
+def read_catalogue(adapter, http, result):
+    # Walk the listing the indexer walks: a language profile's popular page may
+    # show titles that have no chapters in its language.
+    options = {'sort': adapter.index_sort} if getattr(type(adapter), 'index_sort', None) else {}
+    rows, more = adapter.catalogue(http, **options)
+    result.update(rows=len(rows), more=bool(more))
+    if not rows:
+        result['status'] = 'empty'
+        return None
+    for row in rows:
+        target = adapter.site_link(row.get('url'))
+        if (str(row.get('sourceId')) != adapter.SOURCE_ID or not row.get('title') or not target
+                or not matches_route(adapter, target, 'title')):
+            result['status'] = 'identity_mismatch'
+            return None
+    result['catalogue'] = True
+    return rows
+
+
+def read_title(adapter, http, sample, result, extra, check_search, check_chapters, check_pages):
+    result['sample'] = sample['url']
+    if check_search:
+        result['phase'] = http.operation = 'search'
+        http.deadline = time.monotonic() + 12 + extra
+        from manga_native_sources import search_rows
+
+        result['search'] = bool(search_rows(adapter, http, sample['title'], lambda row: row.get('id') == sample['id']))
+    if check_chapters:
+        result['phase'] = http.operation = 'chapters'
+        http.deadline = time.monotonic() + 12 + extra
+        detail = adapter.inspect(sample['url'], http)
+        episodes = detail.get('episodes', [])
+        result.update(chapter_count=len(episodes), chapters_truncated=bool(detail.get('truncated')))
+        if detail.get('pages') or str(detail.get('sourceId')) != adapter.SOURCE_ID or detail.get('id') != sample['id']:
+            result['status'] = 'identity_mismatch'
+            return
+        if not episodes:
+            result['status'] = 'empty'
+            return
+        for entry in episodes:
+            url = adapter.site_link(entry.get('url'))
+            if not url or not matches_route(adapter, url, 'chapter'):
+                result['status'] = 'identity_mismatch'
+                return
+        result['chapters'] = True
+        result['locked_chapters'] = sum(1 for entry in episodes if entry.get('locked'))
+        if check_pages:
+            result['phase'] = 'pages'
+            # Paid chapters stay listed; the reader check uses the open ones.
+            opened = [entry for entry in episodes if not entry.get('locked')]
+            if not opened:
+                result['status'] = 'paid_only'
+                return
+            choices = [opened[i] for i in dict.fromkeys((0, len(opened) - 1, len(opened) // 2))][:CHAPTERS]
+            for last, entry in ((entry is choices[-1], entry) for entry in choices):
+                attempt = {}
+                guarded(attempt, lambda: read_pages(adapter, http, entry, attempt, extra))
+                if attempt.get('pages') or last or attempt['status'] not in SAMPLE_FAILURES | {'not_image'}:
+                    break
+            result.update(attempt)
+            if not attempt.get('pages'):
+                return
+    if check_search and not result['search']:
+        result.update(status='search_mismatch', phase='search')
+        return
+    result['status'] = 'passed'
+
+
+def read_pages(adapter, http, entry, result, extra):
+    http.operation = 'pages'
+    http.deadline = time.monotonic() + 20 + extra
+    chapter = adapter.inspect(entry['url'], http)
+    http.operation = 'images'
+    pages = chapter.get('pages') or []
+    result['page_count'] = len(pages)
+    if not pages:
+        result['status'] = 'empty'
+        return
+    # Fetch the first image exactly as the reader and CBZ export do.
+    from manga_download import image_extension
+    from manga_page_media import fetch_page, page_reference
+    from suwayomi_bridge import page_image, parse_reference
+
+    first = pages[0]
+    target = chapter.get('url') or entry['url']
+    custom = getattr(adapter, 'page_headers', None)
+    headers = custom(target) if custom else {'Referer': target}
+    if parse_reference(first):
+        raw = page_image(first)[0]
+    elif reference := page_reference(first):
+        raw = fetch_page(http, reference, headers)[0]
+    else:
+        response, _ = http._open(first, headers=headers)
+        try:
+            raw = bytearray()
+            for block in response.iter_content(65536):
+                raw.extend(block)
+                if len(raw) > 30 * 1024 * 1024:
+                    break
+        finally:
+            response.close()
+    if not image_extension(bytes(raw[:32])):
+        result['status'] = 'not_image'
+        return
+    result.update(image_bytes=len(raw), pages=True)
+
+
+def reason(error):
+    """The transport's machine status and a short message: what exactly to fix or record."""
+    from source_parser import source_status
+
+    return {'reason': source_status(error), 'detail': ' '.join(str(error).split())[:200]}
+
+
+def raised_at(error):
+    frames = [frame for frame in extract_tb(error.__traceback__) if Path(frame.filename).parent.name == 'server']
+    return f'{Path(frames[-1].filename).name}:{frames[-1].lineno}' if frames else None
 
 
 def matches_route(adapter, url, kind):
@@ -210,8 +302,24 @@ def probe_suwayomi(source, check_search, check_chapters, check_pages):
         client.close()
 
 
+def ignore_browser_checks():
+    """Drop declared challenge-solver and browser-fingerprint settings for this run.
+
+    A profile that passes this way needs nothing but its ordinary exit; one
+    that fails names the browser check as the reason it stays off."""
+    from dataclasses import replace
+    import source_transport
+
+    parse_rule = source_transport.parse_rule
+
+    def plain(value):
+        rule = parse_rule(value)
+        return rule if rule.exit == 'warp' else replace(rule, solver=False, tls='')
+
+    source_transport.parse_rule = plain
+
+
 def probe_origin(adapters, enabled, check_search, check_chapters, check_pages=False, *, suwayomi=False):
-    results = []
     rate_limited = False
     for adapter in adapters:
         started = time.monotonic()
@@ -219,13 +327,14 @@ def probe_origin(adapters, enabled, check_search, check_chapters, check_pages=Fa
         probe = probe_suwayomi if suwayomi else audit
         result = {'status': 'deferred', 'phase': 'catalogue'} if rate_limited else probe(adapter, check_search, check_chapters, check_pages)
         rate_limited |= result['status'] in {'rate_limited', 'rate-limit'}
-        results.append({'source_id': sid, 'name': name, 'enabled': sid in enabled,
-                        'route': 'suwayomi' if suwayomi else 'direct', 'ms': round((time.monotonic()-started)*1000), **result})
-    return results
+        yield {'source_id': sid, 'name': name, 'enabled': sid in enabled,
+               'route': 'suwayomi' if suwayomi else 'direct', 'ms': round((time.monotonic()-started)*1000), **result}
 
 
 def live(args):
     sys.path.insert(0, str(ROOT / 'server'))
+    if args.plain:
+        ignore_browser_checks()
     profiles, enabled = candidates()
     if args.suwayomi:
         from suwayomi_bridge import sources
@@ -259,14 +368,20 @@ def live(args):
           'search': args.search, 'chapters': args.chapters, 'inactive_only': args.inactive})
     statuses = Counter()
     operations = Counter()
-    with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        jobs = [pool.submit(probe_origin, group, enabled, args.search, args.chapters, args.pages, suwayomi=args.suwayomi)
-                for group in groups.values()]
-        for future in as_completed(jobs):
-            for result in future.result():
+    lock = Lock()
+
+    def run(group):
+        # Written as each profile finishes: a run cut off by PROBE_TIMEOUT
+        # keeps the results of a host whose other profiles were still pending.
+        for result in probe_origin(group, enabled, args.search, args.chapters, args.pages, suwayomi=args.suwayomi):
+            with lock:
                 statuses[result['status']] += 1
                 operations.update(key for key in ('catalogue', 'search', 'chapters', 'pages') if result.get(key))
                 emit({'event': 'source', **result})
+
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        for future in as_completed([pool.submit(run, group) for group in groups.values()]):
+            future.result()
     emit({'event': 'summary', 'completed': sum(statuses.values()), 'catalogues_returned': operations['catalogue'],
           'searches_matched': operations['search'], 'chapter_lists_returned': operations['chapters'],
           'images_returned': operations['pages'],
@@ -307,6 +422,8 @@ def main():
     parser.add_argument('--search', action='store_true', help='Also look up one returned title by exact ID.')
     parser.add_argument('--chapters', action='store_true', help='Validate one title’s chapter list without downloading images.')
     parser.add_argument('--pages', action='store_true', help='Also open the first chapter and fetch its first image.')
+    parser.add_argument('--plain', action='store_true',
+                        help='Ignore declared browser-check solving, to see which profiles work without it.')
     parser.add_argument('--ssh', metavar='HOST', help='Run temporarily inside the importer through SSH.')
     args = parser.parse_args()
     if args.offset < 0 or len(args.source) > args.batch_size or args.source and (args.offset or args.inactive):
@@ -326,6 +443,8 @@ def main():
             remote_args.append('--chapters')
         if args.pages:
             remote_args.append('--pages')
+        if args.plain:
+            remote_args.append('--plain')
         return over_ssh(args.ssh, remote_args)
     live(args)
     return 0

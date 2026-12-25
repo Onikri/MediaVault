@@ -312,6 +312,15 @@ def decode_document(raw, declared=None):
         return text
 
 
+# Next.js sends a data request without this mark to the same address with it.
+RSC_MARK = re.compile(r'[?&]_rsc(?:=[\w-]{0,40})?$')
+
+
+def marked_rsc(url, location):
+    target = urljoin(url, location)
+    return target != url and RSC_MARK.sub('', target) == url
+
+
 class PublicHttp:
     def __init__(self, *, session=None, validate=public_url, timeout=(6, 20), deadline=None, source=None, operation=None):
         self.session = session or requests.Session()
@@ -1008,7 +1017,7 @@ class PublicHttp:
                 # A Comic Fury warning can set a cookie for a redirect to the same page.
                 if not (fury_form or buff_form or webnex_document or manhwazone_session or toomics_session
                         or firecross_session or honto_session or alphapolis_session or publus_source or akuma_session
-                        or ninth and ninth.cookies):
+                        or action in {'speedbinb-body', 'speedbinb-image'} or ninth and ninth.cookies):
                     self.session.cookies.clear()
                 request_timeout=timeout or self.timeout
                 if self.deadline:
@@ -1109,7 +1118,12 @@ class PublicHttp:
                 if ninth and not (ninth.redirect and location and hop < 5
                                   and urlsplit(urljoin(url, location)).netloc == urlsplit(url).netloc):
                     raise SourceRedirectError("Некорректное перенаправление источника.")
-                if (speedbinb or clipstudio or publus or action in {'mangamillion-proto', 'mangaplus-proto', 'mangaplus-image', 'mangamee-proto',
+                stored = False
+                if action == 'clipstudio-cgi' and location:
+                    from manga_clipstudio import stored_file
+
+                    stored = stored_file(url, urljoin(url, location))
+                if (speedbinb or clipstudio and not stored or publus or action in {'mangamillion-proto', 'mangaplus-proto', 'mangaplus-image', 'mangamee-proto',
                                'globalcomix-json', 'webcomic-json',
                                'native-series-json', 'native-series-html-api', 'native-series-rsc', 'inkstory-json',
                                'natsuid-search', 'creator-feed-json', 'fanfox-reader', 'ysk-json',
@@ -1119,6 +1133,7 @@ class PublicHttp:
                                'mangahere-xhr', 'viz-page', 'toonz-rsc', 'akuma-guest',
                                'cycomi-reader', 'nicovideo-public',
                                'publus-source-json', 'docomo-reader', 'pixivcomic-public'}
+                        and not (action == 'native-series-rsc' and marked_rsc(url, location))
                         or not location or hop == 5):
                     raise SourceRedirectError("Некорректное перенаправление источника.")
                 next_url = self.validate(urljoin(url, location))
@@ -1251,6 +1266,8 @@ class PublicHttp:
                     raise SourceTemporaryError("Источник отдаёт страницу слишком долго.")
                 parts.append(block)
             text = decode_document(b"".join(parts), response.encoding)
+            if action == 'native-series-rsc':
+                url = RSC_MARK.sub('', url)
             if BLOCKED.search(text):
                 from source_transport import classify, error_for
                 kind = classify(200, response.headers, text)

@@ -37,7 +37,7 @@ def public_api(host, path, query):
         return (set(args) == {'page', 'limit', 'order'} and args['limit'] == '100' and args['order'] == 'desc'
                 and bool(re.fullmatch(INDEX, args['page'])))
     return not query and (path == '/genres' or bool(re.fullmatch(
-        rf'/(?:works/{KEY}(?:/genres)?|chapters/{KEY}|resolve/work/{SEGMENT})', path)) or bool(
+        rf'/(?:works/{KEY}(?:/genres)?|chapters/{KEY}|resolve/work/{SEGMENT}|media/[a-z]{{2,20}}/[0-9a-f]{{64}})', path)) or bool(
         re.fullmatch(ARVEN_STATIC, path, re.I)))
 
 

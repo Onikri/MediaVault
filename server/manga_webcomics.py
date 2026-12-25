@@ -319,6 +319,10 @@ class Webcomic:
         spec = self.profile.reader
         images = []
         for node in doc.select(spec.selector):
+            for attr in spec.attrs or ('src',):
+                # Old strips keep plain HTTP links; the page itself is HTTPS.
+                if str(node.get(attr, '')).startswith('http://'):
+                    node[attr] = 'https://' + node[attr][7:]
             if spec.attrs:
                 url = next((val for attr in spec.attrs if (val := image_url(node.get(attr), final))), '')
             else:

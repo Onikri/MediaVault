@@ -130,15 +130,25 @@ class GroupLe(SeriesPort):
         except SourceAccessError:
             raise
         except SourceError as error:
-            # AllHentai answers every chapter with 404 and placeholder images
-            # to guests (checked 2026-11-26 on two titles); only signed-in
-            # readers get the pages. MediaVault never signs in for a source.
-            if self.NAME == 'AllHentai' and getattr(error, 'http_status', None) == 404:
-                raise SourceAuthError('AllHentai показывает главы только вошедшим читателям.') from None
+            # GroupLe keeps some titles for signed-in readers: a guest gets the
+            # reader page with placeholder images and HTTP 404 (checked
+            # 2026-12-25 on every site; the open titles beside them answer
+            # 200). MediaVault never signs in for a source.
+            if getattr(error, 'http_status', None) == 404:
+                raise SourceAuthError(f'{self.NAME} показывает эту главу только вошедшим читателям.') from None
             raise
         if doc.select_one('div.alert, h1:-soup-contains("требуется премиум")'):
             raise SourceAccessError('Выпуск требует доступ на стороне GroupLe.')
-        return parse_pages(str(doc), final)
+        return [self.image_address(page) for page in parse_pages(str(doc), final)]
+
+    @staticmethod
+    def image_address(url):
+        parts = urlsplit(url)
+        if (parts.hostname or '').endswith('.one-way.work'):
+            # These hosts publish the files under their plain address; with
+            # the reader's signature they answer HTTP 300 and a stock picture.
+            return urlunsplit(parts._replace(query=''))
+        return url
 
     def saved_chapter(self, row, root, title):
         target = super().saved_chapter(row, root, title)

@@ -196,11 +196,12 @@ def year_catalogue(adapter, _http, page, query, _sort, tag):
     if page != 1 or tag:
         return (), False
     real = adapter.NAME == 'Real Life Comics'
-    years = range(date.today().year, 1998 if real else 2011, -1)
+    # Both archives stopped in 2024; Commit Strip published nothing in 2023.
+    years = range(2024, 1998 if real else 2011, -1)
     records = []
     for year in years:
         title = f'{adapter.NAME} ({year})'
-        if query.casefold() not in title.casefold() or real and year in {2016, 2017}:
+        if query.casefold() not in title.casefold() or year in ({2016, 2017} if real else {2023}):
             continue
         path = f'/archivepage.php?year={year}' if real else f'/{adapter.LANGUAGE}/{year}'
         logo = '/images/logo.png' if real else 'https://i.imgur.com/' + ('I7ps9zS.jpg' if adapter.LANGUAGE == 'fr' else 'HODJlt9.jpg')
@@ -212,12 +213,13 @@ def year_catalogue(adapter, _http, page, query, _sort, tag):
 def real_life_chapters(adapter, http, _work, url):
     doc, final = adapter.document(http, url)
     out = []
-    for node in doc.select('.calendar tbody tr td a[href], .calendar tr td a[href]'):
+    for node in doc.select('.calendar tr td a[href]'):
         group = node.find_parent(class_='calendar')
         heading = group.find_previous_sibling('h4', class_='month') if group else None
         stamp = f'{node_text(heading)} {node_text(node)}'.strip()
         published = release_date(stamp, '%B %Y %d')
-        out.append((adapter.site_link(node['href'], final), stamp, None, published))
+        link = adapter.site_link(node['href'].replace('/comic-mobile.php', '/comic.php'), final)
+        out.append((link, stamp, None, published))
     return out, False
 
 
@@ -232,7 +234,8 @@ def commit_archive(adapter, http, _work, url):
     count = int(pages[-1]) if pages else 1
     result = []
     for page in range(1, min(count, 80) + 1):
-        part, final = adapter.document(http, url.rstrip('/') + f'/page/{page}/?')
+        # The first page's own address redirects to the English year.
+        part, final = (doc, final) if page == 1 else adapter.document(http, url.rstrip('/') + f'/page/{page}/?')
         for a in part.select('.excerpt a[href]'):
             link = adapter.site_link(a['href'], final)
             parts = urlsplit(link)
@@ -532,7 +535,7 @@ ARCHIVES = {
                                       title_path=rf'/{lang}/\d{{4}}/?', chapter_path=f'/{lang}' + DATE_POST) for lang in ('en', 'fr')},
     'grrlpower': single('/archive', 'Grrl Power', 'https://static.tvtropes.org/pmwiki/pub/images/rsz_grrl_power.png',
                         author='David Barrack', chapters=grrl_chapters, reader=Reader('div#comic img', notes='.entry'),
-                        chapter_path=r'/(?:comic/|\d{4}/\d{2}/\d{2}/comic/)[\w%-]+/?'),
+                        chapter_path=r'/(?:(?:archives/)?comic/|\d{4}/\d{2}/\d{2}/comic/)[\w%-]+/?'),
     'broccolisoup': single('/comic/archive', 'Broccoli Soup', '/assets/images/static/Bocki%20(correct%20size).png',
                           chapters=broccoli_chapters, pages=broccoli_pages, reader=Reader('#comic img'),
                           chapter_path=r'/(?:comic-characters|comic/[\w/.-]+)/?'),

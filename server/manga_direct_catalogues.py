@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, quote, urljoin, urlsplit
 from bs4 import BeautifulSoup
 
 from manga_madara import SEGMENT, image_url, node_text
-from manga_series_port import Archive, Cards, Meta, SeriesPort, picture
+from manga_series_port import Archive, Cards, Meta, SeriesPort, number, picture
 from manga_source_tags import unique
 from manga_webcomics import param, query_url
 from source_parser import SourceError
@@ -189,7 +189,7 @@ LAYOUTS = {
         Browse('/genre/{tag}', (('page', '{page}'),)), tag_index='/genre', tag_anchor='.genre-directory a',
     ),
     'comichubfree': Layout(
-        rf'/comic/{SLUG}/?', rf'/comic/{SLUG}/{SEGMENT}(?:/{SEGMENT})?/?',
+        rf'/comic/{SLUG}/?', rf'/(?:comic/)?(?!comic/){SLUG}/{SEGMENT}(?:/all)?/?',
         Cards('.movie-list-index > .cartoon-box:has(.detail)', 'a[href]', 'h3', next=COMIC_NEXT),
         Meta('div.movie-info h1, div.movie-info h2', 'div.series-info img', 'div#film-content',
              genres='div.series-info dt:-soup-contains("Genres:") + dd a',
@@ -245,10 +245,10 @@ LAYOUTS = {
     ),
     'mangafreak': Layout(
         rf'/Manga/{SLUG}/?', rf'/Read1_{SLUG}/?', Cards('div.ranking_item', 'a[href]', next='a.next_p'),
-        Meta('div.manga_series_data h5', 'div.manga_series_image img', 'div.manga_series_description p',
-             genres='div.series_sub_genre_list a', author='div.manga_series_data > div:nth-of-type(4)',
-             status='div.manga_series_data > div:nth-of-type(3)'),
-        Archive('div.manga_series_list tr:has(a)', title='td:first-of-type', date='td:nth-of-type(2)', date_pattern='%Y/%m/%d'),
+        Meta('div.manga_series_data h1, div.manga_series_data h5', 'div.manga_series_image img', 'div.manga_series_description p',
+             genres='div.series_sub_genre_list a', author='div.manga_series_data > div:-soup-contains("Written By")',
+             status='div.manga_series_data > div:-soup-contains("series")'),
+        Archive('div.manga_series_list tr:has(a), tr:has(a.chapter-link)', title='td:first-of-type', date='td:nth-of-type(2)', date_pattern='%Y/%m/%d'),
         'img#gohere[src]', Browse('/Genre/All/{page}'),
         Browse('/Find/{query}', cards=Cards('div.manga_search_item, div.mangaka_search_item', 'h3 a, h5 a'), one_page=True),
         Browse('/Latest_Releases/{page}', cards=Cards('div.latest_releases_item', 'a[href]', next='a.next_p'),
@@ -281,7 +281,7 @@ LAYOUTS = {
         Browse('/', (('search', '{query}'), ('search_by', 'title')), one_page=True), title_path='/e/', reader_source='hentaifc',
     ),
     'mangademon': Layout(
-        rf'/manga/{SLUG}/?', rf'/(?:manga|chapter|read)/{SLUG}(?:/{SEGMENT})+/?',
+        rf'/manga/{SLUG}/?', rf'/(?:manga|chapter|read|title)/{SLUG}(?:/{SEGMENT})+/?',
         Cards('div#advanced-content > div.advanced-element', 'a[href]', 'h1',
               next='div.pagination > ul > a:has(li:-soup-contains("Next"))'),
         Meta('div#manga-info-container h1.big-fat-titles', 'div#manga-page img',
@@ -291,7 +291,7 @@ LAYOUTS = {
         Archive('div#chapters-list a.chplinks', anchor='', date='span', date_pattern='%Y-%m-%d'),
         'div > img.imgholder',
         Browse('/advanced.php', (('list', '{page}'), ('status', 'all'), ('orderby', 'VIEWS DESC'))),
-        Browse('/search.php', (('manga', '{query}'),), Cards('body > a[href]', '', 'div.seach-right > div'), True),
+        Browse('/search.php', (('manga', '{query}'),), Cards('a[href^="/manga/"]', '', 'div.seach-right > div'), True),
         Browse('/lastupdates.php', (('list', '{page}'),), Cards(
             'div#updates-container > div.updates-element:not(:has(.toffee-badge))', 'div.updates-element-info a',
             cover='div.thumb img', next='div.pagination > ul > a:has(li:-soup-contains("Next"))')),
@@ -372,6 +372,33 @@ class Snafu(DirectCatalogue):
             if self.is_chapter(target) and self.chapter_key(target) == slug:
                 chapters[target] = self.chapter(target, node_text(node))
         return self.reader_result(row, url, self.order(chapters), [])
+
+
+class ComicHubFree(DirectCatalogue):
+    def pages(self, http, url):
+        # The issue page shows one picture; its /all form lists the whole issue.
+        return list(dict.fromkeys(super().pages(http, url.removesuffix('/').removesuffix('/all') + '/all')))
+
+    def chapter_identity(self, url):
+        return super().chapter_identity(url).removesuffix('/all')
+
+
+class MangaDemon(DirectCatalogue):
+    def card_rows(self, doc, final, spec):
+        for views in doc.select('h1 > div'):
+            views.decompose()
+        return super().card_rows(doc, final, spec)
+
+    def chapters(self, http, doc, url):
+        # Rows link to /chaptered.php?manga=ID&chapter=N, which opens this address.
+        rows, slug = {}, self.title_key(url)
+        for anchor in doc.select('div#chapters-list a.chplinks[href]'):
+            chapter = param(urljoin(url, anchor['href']), 'chapter')
+            if n := number(chapter):
+                target = f'{self.ROOT}/title/{slug}/chapter/{chapter}/1'
+                date = anchor.select_one('span')
+                rows[target] = self.chapter(target, f'Chapter {chapter}', n, node_text(date) if date else '')
+        return self.order(rows), False
 
 
 class JumpRookie(DirectCatalogue):
@@ -488,6 +515,7 @@ def sources():
     from manga_third_batch_profiles import HTML
 
     aux = {'snafucomic': Snafu, 'jumprookie': JumpRookie}
+    readers = {'comichubfree': ComicHubFree, 'mangademon': MangaDemon}
     return tuple(aux[package](identity) if package in aux else
                  JoomlaGallery(identity, package) if package in {'kiutaku', 'xiutaku'} else
-                 DirectCatalogue(identity, LAYOUTS[package]) for package, identity in HTML)
+                 readers.get(package, DirectCatalogue)(identity, LAYOUTS[package]) for package, identity in HTML)

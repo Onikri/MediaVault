@@ -15,7 +15,8 @@ NAVER = 'https://comic.naver.com'
 NAVER_MOBILE = 'https://m.comic.naver.com'
 NAVER_TYPES = ('webtoon', 'bestChallenge', 'challenge')
 NEWX = 'https://newxtoon5.com'
-WOLF = 'https://wfwf507.com'
+# The site moves often; the old address shows a notice with the current one.
+WOLF = 'https://wfwf567.com'
 NUMBER = r'[1-9]\d{0,10}'
 PAGE = r'[1-9]\d{0,3}'
 SEOUL = timezone(timedelta(hours=9))
@@ -233,7 +234,7 @@ class Wolf(SeriesPort):
         self.entry = 'cl' if mode == 'cm' else 'list'
         self.reader = 'cv' if mode == 'cm' else 'view'
         super().__init__((sid, '늑대닷컴 - ' + name, 'ko', WOLF, True), rf'(/(?:{self.entry}))/?',
-                         rf'(/(?:{self.reader}))/?', interval=.35)
+                         rf'(/(?:{self.reader}))/?', legacy_hosts=('wfwf507.com',), interval=.35)
 
     def title_key(self, url):
         return param(url, 'toon')
