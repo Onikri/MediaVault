@@ -128,8 +128,8 @@ def xorshift(value):
     return value & 0xFFFFFFFF
 
 
-def tile_order(seed, title, episode):
-    charset = CHARSETS[0] if title % 2 == 0 else CHARSETS[1]
+def tile_order(seed, title, episode, charsets=CHARSETS):
+    charset = charsets[0] if title % 2 == 0 else charsets[1]
     parsed = 0
     for char in seed:
         index = charset.find(char)
