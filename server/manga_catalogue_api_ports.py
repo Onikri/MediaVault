@@ -132,6 +132,11 @@ class YSKComics(JsonSeries):
             if len(query) < 3 or page != 1:
                 return [], False
             rows = self.json(http, query_url('https://' + YSK_SEARCH + '/api/v1/search-comics-home', name=query))
+            # The site's search misses its newest releases; the front list still names them.
+            best = self.json(http, self.ROOT + '/api/home/best-comics')
+            if isinstance(rows, list) and isinstance(best, list):
+                named = [row for row in best if isinstance(row, dict) and query.casefold() in str(row.get('full_name', '')).casefold()]
+                rows = [*named, *(row for row in rows if not any(row.get('slug') == other.get('slug') for other in named))]
         elif sort == 'updated':
             reply = self.json(http, query_url(self.ROOT + '/api/home/latest-comics', page=page))
             rows = items(reply, 'data_messages')
