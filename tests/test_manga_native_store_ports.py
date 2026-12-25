@@ -45,6 +45,8 @@ class StorePortTests(unittest.TestCase):
         signed = {'X-Manga-Hash': manga_magapoke.request_hash(args)}
         self.assertIsNotNone(manga_magapoke.route(url, 'GET', None, signed))
         self.assertIsNone(manga_magapoke.route(url, 'GET', None, {'X-Manga-Hash': '0' * 128}))
+        crowded = urlsplit(manga_magapoke.API + '/ranking/all?a=1&b=2&c=3&d=4&e=5')
+        self.assertIsNone(manga_magapoke.route(crowded, 'GET', None, signed))
 
     def test_pixiv_lists_series_only_and_reads_original_pages(self):
         adapter = manga_pixiv.SOURCES[0]

@@ -100,7 +100,8 @@ class Rinko(SeriesPort):
                 continue
             labels = node.select(':scope > span > span')
             label = node_text(labels[0]) if labels else node.get('data-title', '')
-            locked = 'data-reason' in node.attrs or href in ('', '#')
+            locked = bool('data-reason' in node.attrs or 'locked-chapter' in node.get('class', ())
+                          or href in ('', '#') or node.select_one('.chapter_price'))
             target = query_url(target, mv_rinko_title=self.title_key(title), mv_rinko_locked=int(locked))
             stamp = node_text(labels[1]).split(' · ')[0] if len(labels) > 1 else ''
             chapter = self.chapter(target, label, date=release_date(stamp, '%b %d, %Y'))

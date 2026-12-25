@@ -85,8 +85,9 @@ class Ganma(JsonSeries):
         if type(page) is not int or not 1 <= page <= 50 or not isinstance(query, str):
             raise SourceError('Некорректные параметры каталога GANMA!.')
         query = query.strip()[:80]
-        if page > 1:
+        if page > 1 or tag:
             return [], False
+        # The site has one ranking; there is no other order to ask for.
         if query:
             data = self.call(http, 'magazinesByKeywordSearch', {'keyword': query, 'after': None})
             items = [edge.get('node') for edge in (data.get('searchComic') or {}).get('edges') or []]

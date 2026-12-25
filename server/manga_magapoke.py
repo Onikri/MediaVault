@@ -39,7 +39,10 @@ def route(url, method, data, headers):
     if method == 'POST':
         args = form(data) if url.path == '/episode/list' and not url.query else None
     else:
-        rows = parse_qsl(url.query, keep_blank_values=True, max_num_fields=4)
+        try:
+            rows = parse_qsl(url.query, keep_blank_values=True, max_num_fields=4)
+        except ValueError:
+            return None
         args = dict(rows) if data is None and len(rows) == len(dict(rows)) and url.path != '/episode/list' else None
     if args is None or set(args) != PATHS[url.path] or not HASH.fullmatch(signature) or request_hash(args) != signature:
         return None
@@ -125,7 +128,7 @@ class MagazinePocket(JsonSeries):
                     continue
                 target = f'{ROOT}/title/{key}/episode/{item["episode_id"]}'
                 n = item.get('index') if type(item.get('index')) is int else None
-                name = ' '.join(str(item.get('episode_name') or '').split()) or f'Episode {n}'
+                name = ' '.join(str(item.get('episode_name') or '').split()) or ('Episode' if n is None else f'Episode {n}')
                 locked = ((item.get('point') or 0) > 0 and item.get('badge') != 3
                           and item.get('rental_finish_time') is None)
                 chapters[target] = {**self.chapter(target, name, float(n) if n is not None else None,

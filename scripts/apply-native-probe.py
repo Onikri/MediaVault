@@ -75,6 +75,7 @@ def main():
         current = set(json.loads(ACTIVATION.read_text(encoding='utf-8'))['sourceIds'])
     except (OSError, ValueError, KeyError):
         current = set()
+    # NOT_CARRIED stops new activations only: sources that already run directly stay on.
     listed = sorted((current | passed & carried) & known)
     ACTIVATION.write_text(json.dumps({'checkedAt': date.today().isoformat(), 'sourceIds': listed}, indent=0) + '\n',
                           encoding='utf-8')

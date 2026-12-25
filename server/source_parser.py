@@ -1017,6 +1017,7 @@ class PublicHttp:
                 # A Comic Fury warning can set a cookie for a redirect to the same page.
                 if not (fury_form or buff_form or webnex_document or manhwazone_session or toomics_session
                         or firecross_session or honto_session or alphapolis_session or publus_source or akuma_session
+                        # BinB files need the signed cookies the chapter description has just set.
                         or action in {'speedbinb-body', 'speedbinb-image'} or ninth and ninth.cookies):
                     self.session.cookies.clear()
                 request_timeout=timeout or self.timeout

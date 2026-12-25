@@ -94,7 +94,7 @@ def recent_titles(adapter, http, extra):
     found = {}
     guarded(found, lambda: found.update(rows=adapter.catalogue(http, sort='updated')[0]))
     rows = found.get('rows') or []
-    return [rows[i] for i in dict.fromkeys((len(rows) // 3, len(rows) - 1)) if i < len(rows)]
+    return [rows[i] for i in dict.fromkeys((len(rows) // 3, len(rows) - 1)) if 0 <= i < len(rows)]
 
 
 def progress(result):
